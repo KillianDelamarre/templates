@@ -35,8 +35,12 @@ def main() -> None:
     if missing := [str(path) for path in args.paths if not path.exists()]:
         raise SystemExit(f"Not found: {', '.join(missing)}")
 
-    images = [p for path in args.paths for p in (find_images(path) if path.is_dir() else [path])]
     try:
+        images = [
+            p for path in args.paths for p in (find_images(path) if path.is_dir() else [path])
+        ]
+        if not images:
+            raise ValueError("There are no images in there")
         model, details = load(config.MODELS_DIR, args.version)
         for path, name, confidence in predict(model, details, images):
             print(f"{path}: {name} ({confidence:.0%})")

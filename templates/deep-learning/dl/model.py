@@ -67,6 +67,8 @@ def load(models_dir: Path, version: str | None = None) -> tuple[nn.Module, Detai
     if version is None and not latest.exists():
         raise FileNotFoundError("No trained model yet. Run: uv run python -m dl.train")
     folder = models_dir / (version or latest.read_text().strip())
+    if not (folder / "details.json").exists():
+        raise FileNotFoundError(f"There is no trained model in {folder}")
     details = Details(**json.loads((folder / "details.json").read_text()))
     model = build(details.model, len(details.classes))
     # weights_only refuses files with hidden code in them.

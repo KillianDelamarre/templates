@@ -15,4 +15,3 @@ write_files:
       Unattended-Upgrade::Automatic-Reboot-Time "04:00";
 runcmd:
   - systemctl restart docker
-  - docker image prune --force

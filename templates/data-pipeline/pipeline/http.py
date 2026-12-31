@@ -11,13 +11,18 @@ MAX_WAIT_SECONDS = 60
 
 
 def get_with_retry(
-    client: httpx.Client, url: str, params: dict[str, Any], attempts: int = 5
+    client: httpx.Client,
+    url: str,
+    params: dict[str, Any],
+    attempts: int = 5,
+    follow_redirects: bool = False,
 ) -> httpx.Response:
+    follow = follow_redirects or client.follow_redirects
     for attempt in range(1, attempts + 1):
         wait = min(2 ** (attempt - 1), MAX_WAIT_SECONDS)
         try:
             # Added to the address, so filters already in it are kept.
-            response = client.get(httpx.URL(url).copy_merge_params(params))
+            response = client.get(httpx.URL(url).copy_merge_params(params), follow_redirects=follow)
         except httpx.TransportError:
             if attempt == attempts:
                 raise

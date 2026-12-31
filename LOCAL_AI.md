@@ -12,6 +12,9 @@ Any mix works. Each project has one short guide, `AGENTS.md`, in a format that m
 
 ## Example with Ollama
 
+Install Ollama, and either OpenCode or aider, from the links above. If the Ollama app is open, set the context length in
+its settings and skip the first command, which would say that the address is already in use.
+
 ```sh
 OLLAMA_CONTEXT_LENGTH=64000 ollama serve      # leave this running
 ollama pull MODEL                             # pick one marked "tools" on ollama.com/search?c=tools

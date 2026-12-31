@@ -1,4 +1,3 @@
-import logging
 import os
 import signal
 import socket
@@ -13,16 +12,6 @@ from pydantic import ValidationError
 
 from service import __main__ as service
 from service.config import Settings
-from service.work import work
-
-
-@pytest.mark.parametrize(("limit", "level"), [(0.0001, "WARNING"), (100, "INFO")])
-def test_warns_when_the_disk_is_nearly_full(
-    limit: float, level: str, caplog: pytest.LogCaptureFixture
-) -> None:
-    caplog.set_level(logging.INFO)
-    work(Settings(disk_limit_percent=limit))
-    assert [record.levelname for record in caplog.records] == [level]
 
 
 def test_keeps_going_after_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:

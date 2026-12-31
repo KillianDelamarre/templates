@@ -26,15 +26,16 @@ class Telegram:
             self.sent.append((body["chat_id"], body["text"]))
             return httpx.Response(200, json={"ok": True, "result": {}})
         assert method == "getUpdates"
-        waiting = [update for update in self.updates if update["update_id"] >= body["offset"]]
-        return httpx.Response(200, json={"ok": True, "result": waiting})
+        # Like Telegram, forgets what comes before the offset.
+        first = body.get("offset", 0)
+        self.updates = [update for update in self.updates if update["update_id"] >= first]
+        return httpx.Response(200, json={"ok": True, "result": self.updates})
 
 
 @pytest.fixture(autouse=True)
 def bot(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("BOT_TOKEN", TOKEN)
     monkeypatch.setenv("BOT_CHAT_ID", "7")
-    monkeypatch.setattr(telegram_bot, "last_seen", 0)
 
 
 def run(server: object) -> None:

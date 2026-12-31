@@ -5,7 +5,7 @@ import torch
 from PIL import Image
 
 from dl import config
-from dl.data import open_image, split
+from dl.data import find_images, open_image, split
 from dl.model import build, load
 from dl.predict import predict
 from dl.sample import create
@@ -90,3 +90,15 @@ def test_sideways_photos_are_turned(tmp_path: Path) -> None:
 @pytest.mark.parametrize(("name", "size"), [("small", 64), ("resnet18", 224)])
 def test_every_model_gives_one_score_per_group(name: str, size: int) -> None:
     assert build(name, 5).eval()(torch.zeros(2, 3, size, size)).shape == (2, 5)
+
+
+def test_photos_it_cannot_open_are_not_skipped(shapes: Path, tmp_path: Path) -> None:
+    (tmp_path / "IMG_1.HEIC").touch()
+    with pytest.raises(ValueError, match="IMG_1.HEIC"):
+        find_images(tmp_path)
+    assert len(find_images(shapes)) == 480
+
+
+def test_a_wrong_version_is_explained(trained: tuple[Path, dict]) -> None:
+    with pytest.raises(FileNotFoundError, match="no trained model"):
+        load(trained[0], "nope")

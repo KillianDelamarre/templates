@@ -31,7 +31,7 @@ test('shows the entries and what was skipped', async () => {
   }))
   expect(await screen.findByText('big.mov')).toBeTruthy()
   expect(screen.getByText('2.5 MB')).toBeTruthy()
-  expect(screen.getByText("1 files couldn't be read")).toBeTruthy()
+  expect(screen.getByText("Couldn't be read: 1")).toBeTruthy()
 })
 
 test('shows an error, and can be tried again', async () => {

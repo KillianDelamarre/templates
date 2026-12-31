@@ -59,6 +59,17 @@ def test_respects_robots_txt() -> None:
     assert len(read("/private", robots=404)) == 1
 
 
+def test_follows_a_moved_robots_txt() -> None:
+    def server(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt" and request.url.host == "a.test":
+            return httpx.Response(301, headers={"location": "https://www.a.test/robots.txt"})
+        return httpx.Response(200, text=PAGES[request.url.path])
+
+    client = httpx.Client(transport=httpx.MockTransport(server))
+    with client, pytest.raises(PermissionError, match="robots"):
+        list(scrape.scrape(client, "https://a.test/private", books))
+
+
 @pytest.mark.parametrize(
     ("path", "message"),
     [("/changed", "'h3'"), ("/empty", "no rows"), ("/away", "different site")],

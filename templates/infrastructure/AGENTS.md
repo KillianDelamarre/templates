@@ -5,7 +5,7 @@ OpenTofu creates one Hetzner server, and Docker Compose runs the app on it.
 - `main.tf`: the server, its firewall and SSH key. `variables.tf`: its settings, set in `terraform.tfvars`
 - `server/setup.yaml`: installs Docker when the server is created. Later changes don't reach existing servers
 - `app/`: what runs on the server. `compose.yaml` for the services, `Caddyfile` for HTTPS, `.env` for settings
-- `deploy.sh`: copies `app/` to the server and starts it. `backup.sh`: downloads the database
+- `deploy.sh`: copies `app/` to the server and runs `app/start.sh` there, which checks that the app stays up. `backup.sh`: downloads the database
 - `tests/`: check the plan without an account
 - `.github/workflows/`: `ci.yml` runs every check on GitHub. Nothing is created from there
 

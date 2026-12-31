@@ -49,7 +49,7 @@ export function App() {
       </ul>
       {!!scan?.problems.length && (
         <details>
-          <summary>{scan.problems.length} files couldn't be read</summary>
+          <summary>Couldn't be read: {scan.problems.length}</summary>
           <pre>{scan.problems.slice(0, 100).join('\n')}</pre>
         </details>
       )}

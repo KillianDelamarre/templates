@@ -1,7 +1,7 @@
 """A Telegram bot that answers only you. An alternative to service/work.py:
 
 1. In Telegram, send /newbot to @BotFather, which gives you a token.
-2. Run: cp examples/telegram_bot.py service/work.py && uv add httpx2
+2. Run: cp examples/telegram_bot.py service/work.py && uv add httpx2 && rm tests/test_work.py
 3. In .env, or /etc/<name>.env once installed, set BOT_TOKEN and INTERVAL_SECONDS=2.
 4. Run it and send your bot a message. It prints your chat id: set that as BOT_CHAT_ID.
 """
@@ -22,8 +22,6 @@ logging.getLogger("httpx2").setLevel(logging.WARNING)
 # How long Telegram may wait for a message before answering. Must be shorter than TimeoutStopSec in
 # deploy/always.service, because the service can't stop while it waits.
 WAIT_SECONDS = 20
-
-last_seen = 0
 
 
 class BotSettings(BaseSettings):
@@ -53,14 +51,15 @@ def call(client: httpx.Client, method: str, **data: object) -> list[dict]:
 
 def work(settings: Settings, transport: httpx.BaseTransport | None = None) -> None:
     """Waits for messages and answers them."""
-    global last_seen
     bot = BotSettings()  # pyright: ignore[reportCallIssue]
     address = f"https://api.telegram.org/bot{bot.bot_token.get_secret_value()}/"
     with httpx.Client(base_url=address, timeout=WAIT_SECONDS + 10, transport=transport) as client:
-        # Asking for what comes after a message also tells Telegram that it was handled.
-        updates = call(client, "getUpdates", offset=last_seen + 1, timeout=WAIT_SECONDS)
+        updates = call(client, "getUpdates", timeout=WAIT_SECONDS)
+        if updates:
+            # Asking for what comes next tells Telegram that these are done. This comes first, so
+            # nothing is answered twice, even after a restart.
+            call(client, "getUpdates", offset=updates[-1]["update_id"] + 1, timeout=0, limit=1)
         for update in updates:
-            last_seen = update["update_id"]
             message = update.get("message", {})
             if "text" not in message:
                 continue

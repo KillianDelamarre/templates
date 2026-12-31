@@ -6,7 +6,7 @@ tofu fmt -check -recursive
 tofu init -backend=false -input=false >/dev/null
 tofu validate
 tofu test
-bash -n deploy.sh backup.sh
+for script in deploy.sh backup.sh app/start.sh; do bash -n "$script"; done
 if command -v docker >/dev/null; then
   settings="$(mktemp -d)"
   trap 'rm -rf "${settings:?}"' EXIT

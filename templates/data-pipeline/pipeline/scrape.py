@@ -24,7 +24,8 @@ def site_rules(client: httpx.Client, url: str) -> RobotFileParser:
     """Reads the site's robots.txt, which says what programs may visit."""
     rules = RobotFileParser()
     try:
-        text = get_with_retry(client, urljoin(url, "/robots.txt"), {}).text
+        address = urljoin(url, "/robots.txt")
+        text = get_with_retry(client, address, {}, follow_redirects=True).text
     except httpx.HTTPStatusError as error:
         if error.response.status_code >= 500:
             raise

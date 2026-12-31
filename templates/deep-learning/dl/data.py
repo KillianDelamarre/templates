@@ -14,7 +14,9 @@ from torchvision.transforms import v2
 
 from dl import config
 
-EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
+EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
+# Photos that can't be opened here. iPhones save .heic unless told otherwise.
+UNREADABLE = {".heic", ".heif", ".avif", ".dng"}
 # The average color and spread of the photos resnet18 learned from. They suit other images too.
 MEAN, STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
 
@@ -28,7 +30,11 @@ class Split:
 
 
 def find_images(folder: Path) -> list[Path]:
-    return sorted(path for path in folder.rglob("*") if path.suffix.lower() in EXTENSIONS)
+    paths = sorted(folder.rglob("*"))
+    if skipped := [path for path in paths if path.suffix.lower() in UNREADABLE]:
+        # Skipping them quietly could leave out a whole group.
+        raise ValueError(f"Convert these to JPG first: {skipped[0]} ({len(skipped)} in {folder})")
+    return [path for path in paths if path.suffix.lower() in EXTENSIONS]
 
 
 def open_image(path: Path) -> Image.Image:

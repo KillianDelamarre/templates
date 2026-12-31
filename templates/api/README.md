@@ -37,12 +37,16 @@ read it with `fetch` or the `@microsoft/fetch-event-source` package, because the
 can't send the `Authorization` header. Load your data again after each `ready` event: it's sent on every
 connection, and anything missed in between is covered.
 
+Some database hosts, such as Neon and Supabase, offer a "pooled" address. Live updates don't arrive through most of
+those, and nothing warns you, so set `DATABASE_URL` to the direct one.
+
 ## Deploy
 
 The `Dockerfile` works on any host that runs containers. On GitHub, run the Release workflow from the
 Actions tab to test the app and publish its image. Set `DATABASE_URL`, run the image once with
 the command `alembic upgrade head`, and again after each database change. Then run it normally,
-behind HTTPS. If you use jobs, also run the image with the command `python -m app.worker`. To try it all in Docker on your computer, run `docker compose --profile app up --build`.
+behind HTTPS. If you use jobs, also run the image with the command `python -m app.worker`. To try it all in
+Docker on your computer, run `docker compose --profile app up --build`.
 
 Before real users arrive:
 

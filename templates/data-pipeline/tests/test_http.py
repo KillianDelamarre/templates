@@ -11,12 +11,18 @@ def waits(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     return recorded
 
 
-def test_reads_every_page() -> None:
+@pytest.mark.parametrize("most", [100, 1])
+@pytest.mark.parametrize("repeats_last_page", [False, True])
+def test_reads_every_page(most: int, repeats_last_page: bool) -> None:
+    """`most` is how many rows the server gives per page, whatever was asked for."""
     data = [{"id": n} for n in range(5)]
 
     def server(request: httpx.Request) -> httpx.Response:
         assert request.url.params["status"] == "paid"
         page, limit = (int(request.url.params[name]) for name in ("page", "limit"))
+        limit = min(limit, most)
+        if repeats_last_page:
+            page = min(page, -(-len(data) // limit))
         return httpx.Response(200, json=data[(page - 1) * limit : page * limit])
 
     with httpx.Client(transport=httpx.MockTransport(server)) as client:

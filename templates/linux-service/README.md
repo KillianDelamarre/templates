@@ -23,6 +23,9 @@ sudo ./install.sh --schedule   # runs daily. Change when in deploy/scheduled.tim
 It needs a system with systemd, such as Ubuntu, Debian, Fedora or Raspberry Pi OS (64-bit). To update,
 get the new code and run the same command again. `my-app` below stands for the name in `pyproject.toml`.
 
+To use a Raspberry Pi's pins or sensors, change the line marked in `deploy/always.service` or
+`deploy/scheduled.service` first. Access to hardware is blocked otherwise.
+
 | To | Run |
 |---|---|
 | See its logs | `journalctl -u my-app -f` |

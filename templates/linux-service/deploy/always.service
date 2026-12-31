@@ -23,6 +23,8 @@ EnvironmentFile=/etc/__NAME__.env
 DynamicUser=yes
 StateDirectory=__NAME__
 ProtectHome=yes
+# Blocks hardware. To use a Raspberry Pi's pins and sensors, replace this line with:
+# SupplementaryGroups=gpio i2c spi
 PrivateDevices=yes
 ProtectKernelTunables=yes
 ProtectControlGroups=yes

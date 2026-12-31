@@ -21,6 +21,7 @@ Keep $NAME in single quotes: it's read from the environment, so secrets stay out
 import argparse
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -62,6 +63,7 @@ def dig(body: Any, path: str | None) -> Any:
 
 def fetch(client: httpx.Client, args: argparse.Namespace) -> list[Any]:
     rows: list[Any] = []
+    previous = None
     url, page = args.url, args.first_page
     for number in range(1, args.max_pages + 1):
         response = get(client, url, {args.page: page} if args.page else {})
@@ -71,6 +73,9 @@ def fetch(client: httpx.Client, args: argparse.Namespace) -> list[Any]:
             raise SystemExit(
                 "The response isn't a list. Use --items to name the field that holds the rows."
             )
+        if args.page and items == previous:
+            return rows  # Some APIs repeat the last page instead of giving an empty one.
+        previous = items
         rows += items
         print(f"Page {number}: {len(rows):,} rows so far")
 
@@ -111,6 +116,9 @@ def main() -> None:
 
     headers = {}
     for header in args.header:
+        for name in re.findall(r"\$\{?([A-Za-z_]\w*)", header):
+            if name not in os.environ:
+                raise SystemExit(f"${name} isn't set. Set it with: export {name}=...")
         name, _, value = os.path.expandvars(header).partition(":")
         headers[name.strip()] = value.strip()
     try:

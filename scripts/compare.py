@@ -22,12 +22,22 @@ import polars as pl
 from files import nested_to_text, read, write
 
 
+def whole_as_text(name: str) -> pl.Expr:
+    """Numbers as text, with 1.0 written as 1."""
+    number = pl.col(name)
+    whole = pl.when(number == number.round(0)).then(number.cast(pl.Int64, strict=False))
+    return pl.coalesce(whole.cast(pl.String), number.cast(pl.String)).alias(name)
+
+
 def align(old: pl.DataFrame, new: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
     """Gives shared columns the same type, so 1 in one file equals 1.0 in the other."""
     old, new = nested_to_text(old), nested_to_text(new)
     for name in set(old.columns) & set(new.columns):
         a, b = old.schema[name], new.schema[name]
-        if a != b:
+        if (a.is_integer() and b.is_float()) or (a.is_float() and b.is_integer()):
+            # Compared as text, because long whole numbers don't fit in a decimal exactly.
+            old, new = (d.with_columns(whole_as_text(name)) for d in (old, new))
+        elif a != b:
             kind = pl.Float64 if a.is_numeric() and b.is_numeric() else pl.String
             old, new = (d.with_columns(pl.col(name).cast(kind)) for d in (old, new))
     return old, new

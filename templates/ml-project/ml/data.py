@@ -8,7 +8,10 @@ from ml import config
 
 
 def read(path: Path) -> pl.DataFrame:
-    return pl.read_parquet(path) if path.suffix == ".parquet" else pl.read_csv(path)
+    if path.suffix == ".parquet":
+        return pl.read_parquet(path)
+    # Looks at every row before choosing types, because decimals can appear late in a file.
+    return pl.read_csv(path, infer_schema_length=None)
 
 
 def check_features(data: pl.DataFrame) -> pl.DataFrame:

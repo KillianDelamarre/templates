@@ -74,6 +74,12 @@ def test_bad_input_is_explained(trained: tuple[Path, dict], tmp_path: Path) -> N
         load_training(path)
 
 
+def test_decimals_can_appear_late_in_a_file(tmp_path: Path) -> None:
+    path = tmp_path / "late.csv"
+    path.write_text("n\n" + "1\n" * 5000 + "1.5\n")
+    assert read(path)["n"].sum() == 5001.5
+
+
 def test_predicting_before_training_is_explained(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError, match="ml.train"):
         store.load(tmp_path)

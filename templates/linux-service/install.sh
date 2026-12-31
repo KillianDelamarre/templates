@@ -23,6 +23,15 @@ uv="$(PATH="$PATH:$home/.local/bin:/usr/local/bin" command -v uv)" || {
   exit 1
 }
 
+# Never take over something that's already on this computer, such as a project called "cron".
+if [ ! -e "/opt/$name/pyproject.toml" ]; then
+  if [ -e "/opt/$name" ] || getent passwd "$name" >/dev/null ||
+    systemctl cat "$name.service" >/dev/null 2>&1 || systemctl cat "$name.timer" >/dev/null 2>&1; then
+    echo "This computer already uses the name '$name'. Choose another in pyproject.toml."
+    exit 1
+  fi
+fi
+
 # If a step fails before the restart below, the version that's already running carries on.
 mkdir -p "/opt/$name"
 rm -rf "/opt/${name:?}/service"

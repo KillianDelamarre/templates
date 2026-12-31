@@ -39,9 +39,9 @@ def main() -> None:
             db.register(path.stem, read(path))
         try:
             result = db.sql(args.query)
+            data = result.pl() if result else pl.DataFrame()
         except duckdb.Error as error:
             raise SystemExit(str(error)) from error
-        data = result.pl() if result else pl.DataFrame()
 
     if args.out:
         write(data, args.out, args.force)

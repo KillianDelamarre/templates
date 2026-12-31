@@ -7,6 +7,17 @@ name="$(sed -n 's/^name = "\([a-z0-9-]*\)"$/\1/p' pyproject.toml | head -1)"
 for path in "/opt/$name" "/etc/$name.env" "/var/lib/$name"; do
   [ ! -e "$path" ] || { echo "$path already exists, and this test would delete it."; exit 1; }
 done
+echo "== refuses names that are already in use"
+for taken in systemd-journald root; do
+  copy="$(mktemp -d)"
+  cp -R . "$copy"
+  sed -i "s/^name = \"$name\"/name = \"$taken\"/" "$copy/pyproject.toml"
+  answer="$(bash "$copy/install.sh" 2>&1 || true)"
+  echo "$answer" | grep "already uses the name '$taken'"
+  [ ! -e "/opt/$taken" ]
+  rm -rf "${copy:?}"
+done
+
 trap 'echo "FAILED on line $LINENO"; journalctl -u "$name" --no-pager -n 30' ERR
 pid() { systemctl show -p MainPID --value "$name"; }
 

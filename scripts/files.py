@@ -41,8 +41,10 @@ def read_text(path: Path) -> pl.DataFrame:
     raw = pl.read_csv(path, infer_schema=False, **options)
     # Values like 00123 are codes, not numbers, so those columns stay text.
     codes = [c for c in raw.columns if raw[c].str.contains(r"^0\d").any()]
-    # Files separated by semicolons often write 10.5 as 10,5.
-    comma = separator != "," and any(raw[c].str.contains(r"^-?\d+,\d+$").any() for c in raw.columns)
+    # Files separated by semicolons often write 10.5 as 10,5. But 1,234 could also mean 1234, so if
+    # that's all there is to go by, the column stays text.
+    decimal = r"^-?(\d+,(\d{1,2}|\d{4,})|0,\d+)$"
+    comma = separator != "," and any(raw[c].str.contains(decimal).any() for c in raw.columns)
     return pl.read_csv(
         path,
         try_parse_dates=True,

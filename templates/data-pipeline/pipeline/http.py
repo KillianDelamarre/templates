@@ -38,11 +38,13 @@ def fetch_pages(
 
     APIs paginate differently, so adjust this to match yours.
     """
-    page = 1
+    page, previous = 1, None
     while True:
         query = {**(params or {}), "page": page, "limit": page_size}
         rows = get_with_retry(client, url, query).json()
-        yield from rows
-        if len(rows) < page_size:
+        # A short page isn't always the last: many APIs give fewer rows than asked for. Some repeat
+        # the last page instead of giving an empty one.
+        if not rows or rows == previous:
             return
-        page += 1
+        yield from rows
+        page, previous = page + 1, rows

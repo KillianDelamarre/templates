@@ -65,6 +65,13 @@ def test_awkward_files_are_understood(tmp_path: Path) -> None:
         {"id": 2, "name": "a;b", "amount": 3},
     ]
 
+    # 1,234 could be a thousand or a decimal, so it isn't guessed.
+    unclear = tmp_path / "unclear.tsv"
+    unclear.write_text("id\tprice\n1\t1,234\n2\t12,500\n")
+    run("convert.py", unclear, tmp_path / "unclear.json")
+    prices = [row["price"] for row in json.loads((tmp_path / "unclear.json").read_text())]
+    assert prices == ["1,234", "12,500"]
+
     # Excel would round these.
     ids = tmp_path / "ids.csv"
     ids.write_text("card\n1234567890123456789\n12\n")
@@ -101,6 +108,10 @@ def test_compare_finds_each_kind_of_difference(orders: Path, tmp_path: Path) -> 
     for path, tag in zip(tags, "xy", strict=True):
         path.write_text(json.dumps([{"id": 1, "tags": [tag]}]))
     assert "0 removed, 1 changed" in run("compare.py", *tags, "--key", "id", code=1)
+    # Whole numbers match the same number written as a decimal, unless a digit really differs.
+    orders.write_text("id,n\n1,1234567890123456789\n2,5\n")
+    new.write_text("id,n\n1.0,1234567890123456768.0\n2.0,5.0\n")
+    assert "0 removed, 1 changed" in run("compare.py", orders, new, "--key", "id", code=1)
     new.write_text("id,zip\n1,01234\n1,01234\n")
     assert "doesn't identify each row" in run("compare.py", orders, new, "--key", "id", code=1)
 
@@ -118,7 +129,9 @@ def test_sql_joins_files(orders: Path, tmp_path: Path) -> None:
         out,
     )
     assert pl.read_csv(out).rows() == [(1, "Acton")]
-    assert "nope" in run("sql.py", "select * from nope", orders, code=1)
+    for query in ("select * from nope", "select cast(zip || 'nope' as int) from orders"):
+        output = run("sql.py", query, orders, code=1)
+        assert "nope" in output and "Traceback" not in output
 
 
 @pytest.fixture
@@ -182,6 +195,8 @@ def api() -> Iterator[str]:
                 body = [{"id": 1}] if page == 1 else []
             elif path == "/numbered":
                 body = [{"id": page, "tags": ["a"]}] if page <= 3 else []
+            elif path == "/repeats":
+                body = [{"id": min(page, 3)}]
             elif path == "/linked":
                 body = [{"id": page}]
                 if page < 3:
@@ -219,6 +234,7 @@ def test_fetch_api_reads_every_page(api: str, tmp_path: Path) -> None:
 
     assert fetch("/numbered", "--page", "page")[1] == [1, 2, 3]
     assert fetch("/numbered?only=first", "--page", "page")[1] == [1]
+    assert fetch("/repeats", "--page", "page")[1] == [1, 2, 3]
     assert fetch("/linked")[1] == [1, 2, 3]
     assert fetch("/field", "--items", "data", "--next", "paging.next")[1] == [1, 2, 3]
     assert fetch("/busy")[1] == [1]
@@ -230,6 +246,9 @@ def test_fetch_api_reads_every_page(api: str, tmp_path: Path) -> None:
     assert "--items" in fetch("/field", code=1)[0]
 
     out = tmp_path / "rows.csv"
+    unset = ("--header", "Authorization: Bearer $NOT_SET_ANYWHERE")
+    output = run("fetch_api.py", f"{api}/linked", out, *unset, code=1)
+    assert "$NOT_SET_ANYWHERE isn't set" in output
     run(
         "fetch_api.py",
         f"{api}/numbered",

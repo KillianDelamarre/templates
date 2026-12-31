@@ -38,7 +38,6 @@ echo "Setting up security"
 # Only homes and VPNs use these addresses, so nothing on the internet can reach SSH or the shared folders.
 # From home, Docker's services skip this firewall, so each is tied to SERVER_IP instead. From the VPN they don't,
 # which is why their ports are here too.
-ufw --force reset >/dev/null
 ufw default deny incoming >/dev/null
 for from in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fd00::/8 fe80::/10; do
   ufw allow proto tcp from "$from" to any port 22,53,80,443,445,2222,22000 >/dev/null

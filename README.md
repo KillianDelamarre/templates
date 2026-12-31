@@ -1,7 +1,17 @@
 # Project templates
 
-Working starting points for new projects. Copy one, then build only what's unique to your idea.
-None of them need AI to run.
+One place for the code I'd otherwise write again for every new idea: whole projects to start from, small tools, single files
+to copy, and guides.
+
+- **Start from something that works.** Logins, databases, tests and deployment are already there, so you can go straight to
+  what's unique to your idea.
+- **Depend on fewer companies.** Nothing here needs AI to run. When AI helps, it can be a model on your own computer, and there's a
+  guide to running your own server at home.
+- **Take what you want.** It's open to everyone. Each template works alone, so copy one and ignore the rest.
+
+> **This is a starting point, not a finished product.** Expect to debug, fix and change things to fit your project. Much of it has
+> tests, but not everything has been tried on real hardware, with real services or on every system, and packages go out of
+> date. Before other people rely on something you build from it, go through [Before launch](docs/before-launch.md).
 
 ## Start here
 

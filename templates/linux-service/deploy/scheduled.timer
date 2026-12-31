@@ -1,0 +1,11 @@
+# When to run. Test a schedule with: systemd-analyze calendar "Mon..Fri 06:00"
+[Unit]
+Description=Schedule for __NAME__
+
+[Timer]
+OnCalendar=daily
+# If the computer was off at that time, run once it's back on.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,31 @@
+# Keeps the service running. install.sh replaces __NAME__ and copies this to /etc/systemd/system.
+[Unit]
+Description=__NAME__
+Wants=network-online.target
+After=network-online.target
+# Keep trying however often it crashes.
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+ExecStart=/opt/__NAME__/.venv/bin/python -m service
+Restart=always
+RestartSec=5
+# Restarts it if it freezes. One round of work must finish within this time.
+WatchdogSec=120
+# How long a round of work gets to finish when the service is stopped.
+TimeoutStopSec=30
+WorkingDirectory=/opt/__NAME__
+EnvironmentFile=/etc/__NAME__.env
+
+# Runs as a temporary user that can't change the system or read home folders.
+# The only folder it can write to is /var/lib/__NAME__, available as $STATE_DIRECTORY.
+DynamicUser=yes
+StateDirectory=__NAME__
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+
+[Install]
+WantedBy=multi-user.target

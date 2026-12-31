@@ -13,6 +13,14 @@ None of them use an AI service, so they cost no tokens to run.
 | `ml-project` | scikit-learn, Polars | Training, checking and using prediction models |
 | `cli-tool` | Typer | Command-line tools with commands and options |
 
+**Systems and devices**
+
+| Template | Stack | Use it for |
+|---|---|---|
+| `linux-service` | Python, systemd | Programs that run in the background on a server or Raspberry Pi, always or on a schedule |
+| `systems-tool` | Rust | Fast command-line programs that ship as a single file |
+| `embedded` | C++, ESP32, PlatformIO | Sensors, gadgets and other devices |
+
 **Web apps** (TypeScript)
 
 | Template | Stack | Use it for |
@@ -29,8 +37,15 @@ None of them use an AI service, so they cost no tokens to run.
 
 This creates `../my-idea` with its own git repository. Open it and follow its README.
 
-Python templates need [uv](https://docs.astral.sh/uv/) (`brew install uv`), which also installs the
-right Python. Web templates need Node 24. `api`, `web-fullstack` and `saas` need Postgres or Docker.
+What each one needs on your computer. Everything else downloads by itself.
+
+| Templates | Install first |
+|---|---|
+| Python ones and `embedded` | [uv](https://docs.astral.sh/uv/) (`brew install uv`), which also installs the right Python |
+| Web ones | Node 24 |
+| `systems-tool` | [Rust](https://rustup.rs) |
+| `api`, `web-fullstack`, `saas` | Postgres or Docker as well |
+| `embedded`, `systems-tool` | A C compiler as well (on a Mac: `xcode-select --install`) |
 
 ## Scripts
 

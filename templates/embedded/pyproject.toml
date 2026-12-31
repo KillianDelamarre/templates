@@ -1,0 +1,6 @@
+# Only installs PlatformIO, which builds and uploads the C++ code. Its settings are in platformio.ini.
+[project]
+name = "embedded"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["platformio>=6.2.0"]

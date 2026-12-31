@@ -23,8 +23,13 @@ if [ -f "$source/pyproject.toml" ] && ! command -v uv >/dev/null; then
   exit 1
 fi
 
+if [ -f "$source/Cargo.toml" ] && ! command -v cargo >/dev/null; then
+  echo "This template needs Rust. Install it from https://rustup.rs"
+  exit 1
+fi
+
 # A project can't have the same name as a package it uses.
-if grep -qsE "^name = \"$name\"$" "$source/uv.lock" && [ "$name" != "$template" ] ||
+if grep -qsE "^name = \"$name\"$" "$source/uv.lock" "$source/Cargo.lock" && [ "$name" != "$template" ] ||
   grep -qsF "\"node_modules/$name\":" "$source/package-lock.json"; then
   echo "'$name' is the name of a package this template uses. Choose another name."
   exit 1
@@ -52,7 +57,11 @@ if [ -f pyproject.toml ]; then
   else
     perl -pi -e "s/^name = \"$template\"/name = \"$name\"/" pyproject.toml
   fi
+  if [ -f install.sh ]; then perl -pi -e "s/my-app/$name/g" README.md; fi
   uv sync
+elif [ -f Cargo.toml ]; then
+  perl -pi -e "s/$template/$name/g" Cargo.toml Cargo.lock README.md AGENTS.md src/main.rs
+  cargo fetch
 else
   npm pkg set name="$name"
   npm install --no-audit --no-fund

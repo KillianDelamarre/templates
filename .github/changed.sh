@@ -13,13 +13,17 @@ fi
 # Changing the CI itself checks everything.
 if grep -q '^\.github/' <<<"$files"; then files="$(git ls-files)"; fi
 
-python=() web=()
+python=() web=() rust=()
 for folder in templates/*/; do
   name="$(basename "$folder")"
   grep -q "^templates/$name/" <<<"$files" || continue
-  if [ -f "$folder/pyproject.toml" ]; then python+=("\"$name\""); else web+=("\"$name\""); fi
+  if [ -f "$folder/pyproject.toml" ]; then python+=("\"$name\"")
+  elif [ -f "$folder/Cargo.toml" ]; then rust+=("\"$name\"")
+  else web+=("\"$name\"")
+  fi
 done
 join() { local IFS=,; echo "[$*]"; }
 echo "python=$(join ${python[@]+"${python[@]}"})"
 echo "web=$(join ${web[@]+"${web[@]}"})"
+echo "rust=$(join ${rust[@]+"${rust[@]}"})"
 echo "scripts=$(grep -q '^scripts/' <<<"$files" && echo true || echo false)"

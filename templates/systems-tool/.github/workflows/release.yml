@@ -1,0 +1,60 @@
+# Runs the checks, builds the program for each system, and publishes them as a GitHub release.
+# Start it by hand: Actions > Release > Run workflow. The version comes from Cargo.toml.
+name: Release
+on:
+  workflow_dispatch:
+
+concurrency: release
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: check
+    strategy:
+      matrix:
+        include:
+          # The musl versions work on any Linux, whatever its age.
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { os: macos-latest, target: x86_64-apple-darwin }
+          - { os: macos-latest, target: aarch64-apple-darwin }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup target add "$TARGET"
+      - run: cargo build --release --locked --target "$TARGET"
+      - run: |
+          name="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].name')"
+          mkdir dist
+          tar -czf "dist/$name-$TARGET.tar.gz" -C "target/$TARGET/release" "$name"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
+          (cd dist && sha256sum -- *.tar.gz > checksums.txt)
+          gh release create "v$version" dist/* --target "$GITHUB_SHA" --generate-notes

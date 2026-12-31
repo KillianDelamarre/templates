@@ -17,6 +17,7 @@ jobs:
     outputs:
       python: ${{ steps.find.outputs.python }}
       web: ${{ steps.find.outputs.web }}
+      rust: ${{ steps.find.outputs.rust }}
       scripts: ${{ steps.find.outputs.scripts }}
     steps:
       - uses: actions/checkout@v7
@@ -56,6 +57,23 @@ jobs:
       - run: ./check.sh
       - if: hashFiles(format('templates/{0}/Dockerfile', matrix.template)) != ''
         run: docker build .
+      # Installs the service for real, which GitHub's Linux computers allow.
+      - if: matrix.template == 'linux-service'
+        run: sudo env "PATH=$PATH" ./deploy/test.sh
+
+  rust:
+    needs: changes
+    if: needs.changes.outputs.rust != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        template: ${{ fromJSON(needs.changes.outputs.rust) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./check.sh
+        working-directory: templates/${{ matrix.template }}
 
   web:
     needs: changes

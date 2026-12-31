@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ChangePasswordForm } from "@/features/auth/change-password-form";
 import { DeleteAccountForm } from "@/features/auth/delete-account-form";
 import { ProfileForm } from "@/features/auth/profile-form";
 import { requireUser } from "@/lib/session";
@@ -14,6 +15,7 @@ export default function SettingsPage() {
       <Suspense fallback={<Skeleton className="h-40 w-full" />}>
         <Profile />
       </Suspense>
+      <ChangePasswordForm />
       <DeleteAccountForm />
     </div>
   );

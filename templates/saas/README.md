@@ -49,4 +49,5 @@ On Vercel or any Node host:
 3. Run `stripe:setup` once with the live key in `.env`, then put the test key back.
 4. In Stripe, add a webhook to `https://<your site>/api/auth/stripe/webhook` with the events
    `checkout.session.completed` and `customer.subscription.created`, `.updated` and `.deleted`.
-5. Add your own terms and privacy pages before charging anyone.
+5. Set `IP_HEADER` as described in `.env.example`, or attackers may get around the login limit.
+6. Add your own terms and privacy pages before charging anyone.

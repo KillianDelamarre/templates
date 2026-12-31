@@ -16,30 +16,7 @@ from pathlib import Path
 
 import polars as pl
 
-
-def read(path: Path, sheet: str | None = None) -> pl.DataFrame:
-    kind = path.suffix.lower()
-    if kind == ".parquet":
-        return pl.read_parquet(path)
-    if kind == ".json":
-        return pl.read_json(path, infer_schema_length=None)
-    if kind in (".ndjson", ".jsonl"):
-        return pl.read_ndjson(path, infer_schema_length=None)
-    if kind in (".xlsx", ".xls"):
-        return pl.read_excel(path, sheet_name=sheet) if sheet else pl.read_excel(path)
-    if kind in (".csv", ".tsv"):
-        separator = "\t" if kind == ".tsv" else ","
-        # Values like 00123 are codes, not numbers, so those columns stay text.
-        raw = pl.read_csv(path, separator=separator, infer_schema=False)
-        codes = [c for c in raw.columns if raw[c].str.contains(r"^0\d").any()]
-        return pl.read_csv(
-            path,
-            separator=separator,
-            try_parse_dates=True,
-            infer_schema_length=None,
-            schema_overrides=dict.fromkeys(codes, pl.String),
-        )
-    raise SystemExit(f"Can't read {path.name}: use csv, tsv, xlsx, json, ndjson or parquet")
+from files import read
 
 
 def notes(column: pl.Series) -> str:

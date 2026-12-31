@@ -71,6 +71,11 @@ export function AuthForm({ mode }: { mode: keyof typeof copy }) {
             autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
             required
           />
+          {mode === "sign-in" && (
+            <Link href="/forgot-password" className="block text-sm underline underline-offset-4">
+              Forgot your password?
+            </Link>
+          )}
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

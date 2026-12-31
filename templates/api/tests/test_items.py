@@ -47,5 +47,13 @@ def test_invalid_input_is_rejected(client: TestClient) -> None:
     assert client.get("/items", params={"limit": 1000}).status_code == 422
 
 
+def test_values_postgres_cannot_hold_are_rejected(client: TestClient) -> None:
+    assert client.get(f"/items/{10**12}").status_code == 422
+
+
+def test_zero_bytes_are_rejected(client: TestClient) -> None:
+    assert client.post("/items", json={"name": "a\0b"}).status_code == 422
+
+
 def test_migrations_match_the_models() -> None:
     command.check(Config(toml_file="pyproject.toml"))

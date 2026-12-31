@@ -44,6 +44,22 @@ test("free limit, monthly upgrade by webhook, then the subscription ends", async
   await expect(page.getByText("Current plan: Free")).toBeVisible();
 });
 
+test("adding many notes at once can't get past the free limit", async ({ page }) => {
+  await signUp(page);
+  await page.getByLabel("New note").fill("Copy me");
+  const sent = page.waitForRequest((request) => request.method() === "POST");
+  await page.getByRole("button", { name: "Add" }).click();
+  const request = await sent;
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+
+  const headers = await request.allHeaders();
+  delete headers["content-length"];
+  const data = request.postDataBuffer()!;
+  await Promise.all(Array.from({ length: 12 }, () => page.request.post("/dashboard", { headers, data })));
+  await page.reload();
+  await expect(page.getByRole("listitem")).toHaveCount(5);
+});
+
 test("yearly upgrade by redirect, billing portal, and deleting the account", async ({ page }) => {
   const email = await signUp(page);
   const session = await startCheckout(page, /per year/);

@@ -11,15 +11,15 @@ None of them use an AI service, so they cost no tokens to run.
 | `data-pipeline` | dbt, DuckDB, Polars | Collecting, cleaning and testing data |
 | `data-analysis` | DuckDB, marimo, Streamlit | Exploring data and building dashboards |
 | `ml-project` | scikit-learn, Polars | Training, checking and using prediction models |
-| `cli-tool` | Typer | Command-line tools with commands, options and settings |
+| `cli-tool` | Typer | Command-line tools with commands and options |
 
 **Web apps** (TypeScript)
 
 | Template | Stack | Use it for |
 |---|---|---|
 | `web-basic` | React, Vite | Small tools and prototypes: no accounts, no server |
-| `web-fullstack` | Next.js, Postgres, login | Apps with accounts and saved data |
-| `saas` | `web-fullstack` plus Stripe, email, password reset | Anything you want to charge for |
+| `web-fullstack` | Next.js, Postgres, login, password reset | Apps with accounts and saved data |
+| `saas` | `web-fullstack` plus Stripe subscriptions | Anything you want to charge for |
 
 ## Start a project
 
@@ -40,3 +40,7 @@ files, move data in and out of Postgres, download from APIs, and tidy up files.
 ```sh
 uv run scripts/profile_data.py orders.csv
 ```
+
+## License
+
+[MIT](LICENSE): use it for anything. Projects made from a template don't include the license file.

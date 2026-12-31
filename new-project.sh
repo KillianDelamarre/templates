@@ -16,12 +16,22 @@ source="$root/templates/$template"
 target="${3:-$(dirname "$root")/$name}"
 
 [[ "$template" =~ ^[a-z0-9-]+$ && -d "$source" ]] || { echo "No template called '$template'."; usage; }
-[[ "$name" =~ ^[a-z][a-z0-9-]*$ ]] || { echo "Use lowercase letters, numbers and dashes for the name."; exit 1; }
+[[ "$name" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]] || { echo "Use lowercase letters and numbers for the name, with single dashes between words."; exit 1; }
 [ ! -e "$target" ] || { echo "$target already exists."; exit 1; }
 if [ -f "$source/pyproject.toml" ] && ! command -v uv >/dev/null; then
   echo "This template needs uv. Install it with: brew install uv"
   exit 1
 fi
+
+# A project can't have the same name as a package it uses.
+if grep -qsE "^name = \"$name\"$" "$source/uv.lock" && [ "$name" != "$template" ] ||
+  grep -qsF "\"node_modules/$name\":" "$source/package-lock.json"; then
+  echo "'$name' is the name of a package this template uses. Choose another name."
+  exit 1
+fi
+
+# If anything below fails, don't leave a half-made project behind.
+trap 'cd "$root"; rm -rf "$target"; echo "Failed, so $target was removed."' ERR
 
 # Copy only what git would track, which leaves out secrets, installed packages and local data.
 mkdir -p "$target"
@@ -39,7 +49,6 @@ if [ -f pyproject.toml ]; then
   if [ -f cli/__init__.py ]; then
     # The command-line tool is called by its name, so it appears in more places.
     perl -pi -e "s/cli-tool/$name/g" pyproject.toml cli/__init__.py README.md
-    perl -pi -e "s/CLI_TOOL/$(echo "$name" | tr 'a-z-' 'A-Z_')/g" cli/settings.py
   else
     perl -pi -e "s/^name = \"$template\"/name = \"$name\"/" pyproject.toml
   fi

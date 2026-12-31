@@ -1,6 +1,6 @@
 # Scripts
 
-Single-file tools that run as they are. They need [uv](https://docs.astral.sh/uv/), which installs
+Tools that run as they are. They need [uv](https://docs.astral.sh/uv/), which installs
 what each script uses the first time you run it. Add `--help` to any of them for all its options.
 
 | Script | What it does |
@@ -23,7 +23,8 @@ uv run scripts/postgres.py load orders.csv orders --db postgresql://localhost/my
 None of them replace a file unless you add `--force`. The data scripts read whole files into memory,
 so for files larger than that, use DuckDB directly.
 
-Each script stands alone, so you can copy one into another project. That's why a few share the same
-`read` and `write` functions: if you fix one, fix the others.
+To copy a script into another project, take `files.py` too: the data scripts use it to read and write.
+
+CSV files can use commas, semicolons, tabs or `|`, and numbers like `10,5` are understood.
 
 Run the tests with `uv run scripts/test_scripts.py`. The Postgres test is skipped if it isn't running.

@@ -4,7 +4,6 @@ Command-line tool built with Typer.
 
 - `cli/main.py`: the commands, their arguments and options
 - `cli/count.py`: example of the work behind a command, meant to be replaced
-- `cli/settings.py`: saved settings. Add new ones to `SETTINGS`
 - `cli/__init__.py`: the tool's name, which must match `name` and `[project.scripts]` in `pyproject.toml`
 - `.github/workflows/`: `ci.yml` runs every check on GitHub
 

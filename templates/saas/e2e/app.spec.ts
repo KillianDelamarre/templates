@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { password, signIn, signUp } from "./helpers";
+import { ipHeader, password, signIn, signUp } from "./helpers";
 
 test("signed-out visitors are sent to sign in", async ({ page }) => {
   for (const path of ["/dashboard", "/settings"]) {
@@ -8,7 +8,7 @@ test("signed-out visitors are sent to sign in", async ({ page }) => {
   }
 });
 
-test("account lifecycle: sign up, sign out, sign in, rename, delete", async ({ page }) => {
+test("account lifecycle: sign up, sign out, sign in, rename, change password, delete", async ({ page }) => {
   const email = await signUp(page);
 
   await page.getByRole("button", { name: "Account menu" }).click();
@@ -25,7 +25,13 @@ test("account lifecycle: sign up, sign out, sign in, rename, delete", async ({ p
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("button", { name: "Account menu" })).toHaveText("Renamed User");
 
-  await page.getByLabel("Confirm your password").fill(password);
+  const newPassword = "an-even-better-password";
+  await page.getByLabel("Current password").fill(password);
+  await page.getByLabel("New password").fill(newPassword);
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText("Password changed")).toBeVisible();
+
+  await page.getByLabel("Confirm your password").fill(newPassword);
   await page.getByRole("button", { name: "Delete account" }).click();
   await expect(page).toHaveURL("/");
   await page.goto("/dashboard");
@@ -59,4 +65,17 @@ test("notes are saved and private to their owner", async ({ page, browser }) => 
   await page.reload();
   await page.getByRole("button", { name: "Delete My secret" }).click();
   await expect(page.getByText("No notes yet.")).toBeVisible();
+});
+
+test("faking an address doesn't get around the login limit", async ({ request }) => {
+  const visitor = `10.${[1, 2, 3].map(() => Math.floor(Math.random() * 256)).join(".")}`;
+  const statuses = [];
+  for (let i = 1; i <= 5; i++) {
+    const response = await request.post("/api/auth/sign-in/email", {
+      headers: { [ipHeader]: visitor, "x-forwarded-for": `192.0.2.${i}` },
+      data: { email: "nobody@example.com", password: "wrong-password" },
+    });
+    statuses.push(response.status());
+  }
+  expect(statuses).toEqual([401, 401, 401, 429, 429]);
 });

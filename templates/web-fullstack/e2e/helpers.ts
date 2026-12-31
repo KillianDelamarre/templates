@@ -2,10 +2,13 @@ import { expect, type Page } from "@playwright/test";
 
 export const password = "correct-horse-battery";
 
+/** The tests' stand-in for the header a host sets. See IP_HEADER in .env.example. */
+export const ipHeader = "x-test-ip";
+
 /** Sign-in and sign-up are rate limited per IP address, so each test visitor gets their own. */
 export async function assignOwnIp(page: Page) {
   const byte = () => Math.floor(Math.random() * 256);
-  await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${byte()}.${byte()}.${byte()}` });
+  await page.setExtraHTTPHeaders({ [ipHeader]: `10.${byte()}.${byte()}.${byte()}` });
 }
 
 export async function signUp(page: Page) {

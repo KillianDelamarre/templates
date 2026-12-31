@@ -36,6 +36,7 @@ export default defineConfig({
         STRIPE_WEBHOOK_SECRET: webhookSecret,
         STRIPE_API_BASE: fakeStripe,
         EMAIL_DELIVERY: "log",
+        IP_HEADER: "x-test-ip",
       },
     },
   ],

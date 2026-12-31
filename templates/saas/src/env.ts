@@ -10,6 +10,8 @@ const schema = z
     STRIPE_WEBHOOK_SECRET: z.string().min(1),
     /** Only for tests: sends Stripe calls to a fake server. */
     STRIPE_API_BASE: z.url().optional(),
+    /** The header holding the visitor's address, for login limits. See .env.example. */
+    IP_HEADER: z.string().default("x-forwarded-for"),
     /** "log" prints emails in the terminal, "resend" sends them. */
     EMAIL_DELIVERY: z.enum(["log", "resend"]),
     EMAIL_FROM: z.string().min(1),

@@ -25,7 +25,9 @@ def fetch_csv(name: str) -> Callable[[datetime | None], pl.DataFrame]:
     """Example source. For an API, build the DataFrame from `pipeline.http.fetch_pages`."""
 
     def fetch(since: datetime | None) -> pl.DataFrame:
-        rows = pl.read_csv(ROOT / "sample_data" / f"{name}.csv", try_parse_dates=True)
+        path = ROOT / "sample_data" / f"{name}.csv"
+        # Looks at every row before choosing types, because decimals can appear late in a file.
+        rows = pl.read_csv(path, try_parse_dates=True, infer_schema_length=None)
         return rows if since is None else rows.filter(pl.col("updated_at") >= since)
 
     return fetch

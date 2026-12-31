@@ -1,4 +1,4 @@
-import httpx
+import httpx2 as httpx
 import pytest
 
 from pipeline import http
@@ -15,11 +15,13 @@ def test_reads_every_page() -> None:
     data = [{"id": n} for n in range(5)]
 
     def server(request: httpx.Request) -> httpx.Response:
+        assert request.url.params["status"] == "paid"
         page, limit = (int(request.url.params[name]) for name in ("page", "limit"))
         return httpx.Response(200, json=data[(page - 1) * limit : page * limit])
 
     with httpx.Client(transport=httpx.MockTransport(server)) as client:
-        assert list(http.fetch_pages(client, "https://api.test/x", page_size=2)) == data
+        url = "https://api.test/x?status=paid"
+        assert list(http.fetch_pages(client, url, page_size=2)) == data
 
 
 def test_retries_when_busy_and_respects_retry_after(waits: list[int]) -> None:

@@ -49,6 +49,21 @@ def test_new_columns_are_added(db: duckdb.DuckDBPyConnection) -> None:
     ]
 
 
+def test_types_widen_instead_of_losing_detail(db: duckdb.DuckDBPyConnection) -> None:
+    def batch(key: int, amount: object, note: object) -> pl.DataFrame:
+        return rows((key, "a", DAY_1)).with_columns(amount=pl.lit(amount), note=pl.lit(note))
+
+    # Whole numbers then decimals, and a column that starts out empty.
+    upsert(db, SOURCE, batch(1, 10, None))
+    upsert(db, SOURCE, batch(2, 10.75, "hello"))
+    upsert(db, SOURCE, batch(3, 3, None))
+    assert db.execute("select amount, note from raw.things order by id").fetchall() == [
+        (10, None),
+        (10.75, "hello"),
+        (3, None),
+    ]
+
+
 def test_a_failed_batch_changes_nothing(db: duckdb.DuckDBPyConnection) -> None:
     upsert(db, SOURCE, rows((1, "a", DAY_1)))
     bad = pl.DataFrame({"id": [1], "name": ["x"], "updated_at": ["not a date"]})

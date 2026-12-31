@@ -29,36 +29,7 @@ from urllib.parse import urljoin, urlsplit
 import httpx2 as httpx
 import polars as pl
 
-
-def write(data: pl.DataFrame, path: Path, force: bool) -> None:
-    if path.exists() and not force:
-        raise SystemExit(f"{path} already exists. Add --force to replace it.")
-    kind = path.suffix.lower()
-    if kind in (".csv", ".tsv", ".xlsx"):
-        # These formats can't hold lists or nested objects, so store them as JSON text.
-        nested = [c for c, t in data.schema.items() if t.is_nested()]
-        data = data.with_columns(
-            pl.Series(
-                c,
-                [None if v is None else json.dumps(v, default=str) for v in data[c].to_list()],
-                pl.String,
-            )
-            for c in nested
-        )
-    if kind == ".parquet":
-        data.write_parquet(path)
-    elif kind == ".json":
-        data.write_json(path)
-    elif kind in (".ndjson", ".jsonl"):
-        data.write_ndjson(path)
-    elif kind == ".xlsx":
-        data.write_excel(path)
-    elif kind in (".csv", ".tsv"):
-        data.write_csv(path, separator="\t" if kind == ".tsv" else ",")
-    else:
-        raise SystemExit(f"Can't write {path.name}: use csv, tsv, xlsx, json, ndjson or parquet")
-    print(f"Saved {data.height:,} rows to {path}")
-
+from files import write
 
 BUSY = {429, 500, 502, 503, 504}
 
@@ -69,7 +40,8 @@ def get(
     for attempt in range(1, attempts + 1):
         wait = 2 ** (attempt - 1)
         try:
-            response = client.get(url, params=params or None)
+            # Added to the address, so filters already in it are kept.
+            response = client.get(httpx.URL(url).copy_merge_params(params))
             if response.status_code not in BUSY or attempt == attempts:
                 return response.raise_for_status()
             if (after := response.headers.get("retry-after", "")).isdigit():

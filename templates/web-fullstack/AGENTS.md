@@ -1,6 +1,6 @@
 # web-fullstack
 
-Next.js app with accounts and a Postgres database.
+Next.js app with accounts, email and a Postgres database.
 
 - `src/config/site.ts`: app name, description, navigation
 - `src/env.ts`: every environment variable, checked at startup. Also add new ones to `.env.example`
@@ -10,6 +10,7 @@ Next.js app with accounts and a Postgres database.
 - `src/lib/session.ts`: `requireUser()` and `getUser()`
 - `src/lib/auth.ts`: login settings (Better Auth)
 - `src/db/schema/`: database tables (Drizzle)
+- `src/lib/email.ts`: `sendEmail()`. Prints to the terminal unless `EMAIL_DELIVERY=resend`
 - `src/components/ui/`: shadcn/ui; add more with `npx shadcn@latest add <name>`
 - `Dockerfile` and `compose.yaml`: for deploying, and for Postgres without installing it. When you add a
   required variable to `src/env.ts`, give it a placeholder in the `Dockerfile` build step too

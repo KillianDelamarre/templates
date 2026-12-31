@@ -14,6 +14,7 @@ import uuid
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from urllib.parse import parse_qsl
 
 import polars as pl
 import psycopg
@@ -55,6 +56,28 @@ def test_convert_keeps_values_through_every_format(orders: Path, tmp_path: Path)
     assert "already exists" in run("convert.py", orders, previous, code=1)
 
 
+def test_awkward_files_are_understood(tmp_path: Path) -> None:
+    old = tmp_path / "old.csv"
+    old.write_bytes('id;name;amount\n1;Ren\xe9e;10,5\n2;"a;b";3\n'.encode("cp1252"))
+    run("convert.py", old, tmp_path / "old.json")
+    assert json.loads((tmp_path / "old.json").read_text()) == [
+        {"id": 1, "name": "Ren\xe9e", "amount": 10.5},
+        {"id": 2, "name": "a;b", "amount": 3},
+    ]
+
+    # Excel would round these.
+    ids = tmp_path / "ids.csv"
+    ids.write_text("card\n1234567890123456789\n12\n")
+    run("convert.py", ids, tmp_path / "ids.xlsx")
+    run("convert.py", tmp_path / "ids.xlsx", tmp_path / "back.csv")
+    assert (tmp_path / "back.csv").read_text() == ids.read_text()
+
+    (tmp_path / "empty.csv").touch()
+    for name, message in (("missing.csv", "no file called"), ("empty.csv", "Can't read")):
+        output = run("profile_data.py", tmp_path / name, code=1)
+        assert message in output and "Traceback" not in output
+
+
 def test_profile_points_out_problems(tmp_path: Path) -> None:
     path = tmp_path / "messy.csv"
     rows = [f"{n % 7},Paris,{n}" for n in range(20)] + ["9000,paris ,20", "9000,paris ,20", ",,21"]
@@ -74,6 +97,10 @@ def test_compare_finds_each_kind_of_difference(orders: Path, tmp_path: Path) -> 
     assert "1 added, 1 removed, 1 changed" in output
     assert pl.read_csv(out).rows() == [(2, "amount", 20.0, 25.0)]
     assert "0 added, 0 removed, 0 changed" in run("compare.py", orders, orders, "--key", "id")
+    tags = [tmp_path / "a.json", tmp_path / "b.json"]
+    for path, tag in zip(tags, "xy", strict=True):
+        path.write_text(json.dumps([{"id": 1, "tags": [tag]}]))
+    assert "0 removed, 1 changed" in run("compare.py", *tags, "--key", "id", code=1)
     new.write_text("id,zip\n1,01234\n1,01234\n")
     assert "doesn't identify each row" in run("compare.py", orders, new, "--key", "id", code=1)
 
@@ -123,6 +150,12 @@ def test_postgres_round_trip(database: str, orders: Path, tmp_path: Path) -> Non
     assert back["amount"].to_list() == [10.5, 20, None]
     assert back.schema["day"] == pl.Date
 
+    query = """select gen_random_uuid() as id, '{"a": 1}'::jsonb as j, '1.2.3.4'::inet as ip,
+        interval '1 day' as i union all select null, '[2]', null, null"""
+    for kind in ("csv", "parquet", "json"):
+        postgres("export", query, tmp_path / f"types.{kind}")
+    assert pl.read_parquet(tmp_path / "types.parquet")["j"].to_list() == ['{"a": 1}', "[2]"]
+
     # A bad row leaves the table untouched, and an export can't change data.
     orders.write_text("id,zip,amount,day\n9,x,1,2026-01-01\n10,x,oops,2026-01-01\n")
     postgres("load", orders, "orders", "--append", code=1)
@@ -140,10 +173,13 @@ def api() -> Iterator[str]:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             path, _, query = self.path.partition("?")
-            page = int(query.partition("=")[2] or 1)
+            params = dict(parse_qsl(query))
+            page = int(params.get("page", 1))
             status, headers, body = 200, {}, None
             if self.headers.get("authorization") != "Bearer secret":
                 status = 401
+            elif path == "/numbered" and params.get("only") == "first":
+                body = [{"id": 1}] if page == 1 else []
             elif path == "/numbered":
                 body = [{"id": page, "tags": ["a"]}] if page <= 3 else []
             elif path == "/linked":
@@ -182,6 +218,7 @@ def test_fetch_api_reads_every_page(api: str, tmp_path: Path) -> None:
         return output, [row["id"] for row in json.loads(out.read_text())] if out.exists() else []
 
     assert fetch("/numbered", "--page", "page")[1] == [1, 2, 3]
+    assert fetch("/numbered?only=first", "--page", "page")[1] == [1]
     assert fetch("/linked")[1] == [1, 2, 3]
     assert fetch("/field", "--items", "data", "--next", "paging.next")[1] == [1, 2, 3]
     assert fetch("/busy")[1] == [1]

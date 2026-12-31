@@ -8,7 +8,7 @@ does not reach the others, so check whether it applies to them too. `saas` began
 - README.md lists what each template is for. Pick the simplest one that fits.
 - Before editing a template, read its `AGENTS.md`. `CLAUDE.md` only points to it.
 - After editing one, run its checks: `./check.sh` for Python, `npm run check` for web.
-- `scripts/` holds single-file tools that run as they are. Test them with `uv run scripts/test_scripts.py`.
+- `scripts/` holds tools that run as they are. `files.py` reads and writes data files for them. Test them with `uv run scripts/test_scripts.py`.
 - `.github/workflows/ci.yml` checks the templates that changed. Each template also has its own
   workflows, which only run in projects made from it.
 - Keep each `AGENTS.md` short and current: where things are, commands, and rules the code can't show.

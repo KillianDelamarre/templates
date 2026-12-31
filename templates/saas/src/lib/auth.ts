@@ -43,7 +43,10 @@ export const auth = betterAuth({
   // Stored in Postgres so limits hold across server instances.
   rateLimit: { storage: "database" },
   // Emails go out after the response, so timing doesn't reveal which addresses have accounts.
-  advanced: { backgroundTasks: { handler: (task) => after(() => task) } },
+  advanced: {
+    backgroundTasks: { handler: (task) => after(() => task) },
+    ipAddress: { ipAddressHeaders: [env.IP_HEADER] },
+  },
   plugins: [
     stripePlugin({
       stripeClient: stripe,

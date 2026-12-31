@@ -1,7 +1,7 @@
 import "server-only";
 import { and, count, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { notes } from "@/db/schema";
+import { notes, user as users } from "@/db/schema";
 import { getPlan } from "@/features/billing/queries";
 import { requireUser } from "@/lib/session";
 
@@ -16,10 +16,14 @@ export async function getNotes() {
 export async function createNote(text: string) {
   const user = await requireUser();
   const plan = await getPlan();
-  const [used] = await db.select({ count: count() }).from(notes).where(eq(notes.userId, user.id));
-  if (used.count >= plan.limits.notes) return false;
-  await db.insert(notes).values({ userId: user.id, text });
-  return true;
+  return db.transaction(async (tx) => {
+    // Locks the user's row, so requests sent at the same time are counted one after another.
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, user.id)).for("update");
+    const [used] = await tx.select({ count: count() }).from(notes).where(eq(notes.userId, user.id));
+    if (used.count >= plan.limits.notes) return false;
+    await tx.insert(notes).values({ userId: user.id, text });
+    return true;
+  });
 }
 
 export async function deleteNote(id: string) {

@@ -4,7 +4,7 @@ import time
 from collections.abc import Iterator
 from typing import Any
 
-import httpx
+import httpx2 as httpx
 
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 MAX_WAIT_SECONDS = 60
@@ -16,7 +16,8 @@ def get_with_retry(
     for attempt in range(1, attempts + 1):
         wait = min(2 ** (attempt - 1), MAX_WAIT_SECONDS)
         try:
-            response = client.get(url, params=params)
+            # Added to the address, so filters already in it are kept.
+            response = client.get(httpx.URL(url).copy_merge_params(params))
         except httpx.TransportError:
             if attempt == attempts:
                 raise

@@ -2,6 +2,7 @@ import re
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -105,6 +106,17 @@ def test_reset_password(visitor: TestClient, make_person: MakePerson, outbox: Ou
     assert visitor.post("/auth/reset-password", json=body).status_code == 400
 
 
+def test_sending_email_does_not_hold_a_connection(
+    visitor: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    held: list[bool] = []
+    monkeypatch.setattr("app.email.send_email", lambda *_: held.append(db.in_transaction()))
+    body = {"email": "slow@example.com", "password": PASSWORD}
+    visitor.post("/auth/sign-up", json=body)
+    visitor.post("/auth/forgot-password", json=body)
+    assert held == [False, False]
+
+
 def test_forgot_password_does_not_reveal_or_flood(
     visitor: TestClient, make_person: MakePerson, outbox: Outbox
 ) -> None:
@@ -196,5 +208,8 @@ def test_admins_can_manage_others(
     admin.client.patch(path, json={"disabled": False})
     assert sign_in(visitor, person.email, PASSWORD) == 200
 
+    # There is always an admin left.
+    body = {"password": PASSWORD}
+    assert admin.client.post("/users/me/delete", json=body).status_code == 409
     own = f"/admin/users/{ids[admin.email]}"
     assert admin.client.patch(own, json={"role": "user"}).status_code == 400

@@ -37,7 +37,9 @@ def database() -> None:
 def db() -> Iterator[Session]:
     """Each test runs in a transaction that is rolled back at the end."""
     with get_engine().connect() as connection, connection.begin() as transaction:
-        with Session(connection, join_transaction_mode="create_savepoint") as session:
+        with Session(
+            connection, join_transaction_mode="create_savepoint", expire_on_commit=False
+        ) as session:
             yield session
         transaction.rollback()
 

@@ -42,7 +42,7 @@ def list_users(
 
 @router.patch("/users/{user_id}", response_model=AdminUserOut)
 def change_user(db: Db, admin: Admin, user_id: int, body: UserChanges):
-    # This also means there is always at least one working admin.
+    # Together with delete_me, this keeps at least one working admin.
     if user_id == admin.id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "You can't change your own account here")
     user = db.get(User, user_id)

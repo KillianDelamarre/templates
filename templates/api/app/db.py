@@ -17,7 +17,9 @@ def get_engine() -> Engine:
 
 
 def get_db() -> Iterator[Session]:
-    with Session(get_engine()) as session:
+    # Objects stay usable after a commit without a new query, so the connection is freed at once
+    # rather than held while an email is sent.
+    with Session(get_engine(), expire_on_commit=False) as session:
         yield session
 
 

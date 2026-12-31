@@ -8,7 +8,7 @@ COPY . .
 RUN mkdir -p public
 # The build checks that settings exist but doesn't use them. The real ones are given at startup.
 RUN STANDALONE=1 DATABASE_URL=postgres://build/build BETTER_AUTH_URL=http://build \
-  BETTER_AUTH_SECRET=only-used-while-building-the-image \
+  BETTER_AUTH_SECRET=only-used-while-building-the-image EMAIL_DELIVERY=log EMAIL_FROM=build \
   npm run build
 
 # Applies database changes: docker build --target migrate

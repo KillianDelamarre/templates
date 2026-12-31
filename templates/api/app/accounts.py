@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from app.auth import CurrentUser, SignedIn
 from app.db import Db
 from app.email import send_password_reset, send_verification
-from app.models import ApiKey, Purpose, Token, User
+from app.models import ApiKey, Purpose, Role, Token, User
 from app.rate_limit import allow, client_ip, limit
 from app.security import create_token, delete_tokens, hash_password, password_matches, use_once
 
@@ -176,6 +176,9 @@ def get_me(user: CurrentUser):
 @router.post("/users/me/delete", status_code=status.HTTP_204_NO_CONTENT)
 def delete_me(db: Db, login: SignedIn, body: ConfirmPassword) -> None:
     """Deletes the account and everything that belongs to it."""
+    # Another admin has to remove the role first, so there is always at least one admin.
+    if login.user.role == Role.admin:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Admins can't delete their own account")
     check_password(db, login.user, body.password)
     db.delete(login.user)
     db.commit()

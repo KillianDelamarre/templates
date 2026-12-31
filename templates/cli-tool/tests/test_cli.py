@@ -4,18 +4,10 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from cli import APP_NAME, settings
+from cli import APP_NAME
 from cli.main import app
 
 runner = CliRunner()
-
-
-@pytest.fixture(autouse=True)
-def settings_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Keeps tests away from your real settings."""
-    path = tmp_path / "settings" / "settings.json"
-    monkeypatch.setattr(settings, "path", lambda: path)
-    return path
 
 
 @pytest.fixture
@@ -45,32 +37,6 @@ def test_problems_with_the_file_are_explained(tmp_path: Path) -> None:
     result = runner.invoke(app, ["count", str(tmp_path / "image.png")])
     assert result.exit_code == 1
     assert "isn't a text file" in result.stderr
-
-
-def test_option_beats_environment_beats_saved_setting(
-    file: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def is_json(*args: str) -> bool:
-        return runner.invoke(app, ["count", str(file), *args]).output.startswith("{")
-
-    assert not is_json()
-    assert runner.invoke(app, ["config", "set", "format", "json"]).exit_code == 0
-    assert is_json()
-    monkeypatch.setenv(f"{APP_NAME.upper().replace('-', '_')}_FORMAT", "text")
-    assert not is_json()
-    assert is_json("--format", "json")
-
-
-def test_bad_settings_are_rejected(settings_file: Path) -> None:
-    for args in (["format", "xml"], ["colour", "red"]):
-        assert runner.invoke(app, ["config", "set", *args]).exit_code == 1
-    assert not settings_file.exists()
-
-    settings_file.parent.mkdir()
-    settings_file.write_text("{oops")
-    result = runner.invoke(app, ["config", "show"])
-    assert result.exit_code == 1
-    assert "damaged" in result.stderr
 
 
 def test_version() -> None:

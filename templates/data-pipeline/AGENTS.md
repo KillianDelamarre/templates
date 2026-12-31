@@ -16,6 +16,8 @@ Rules:
 
 - Re-running must be safe. Every source needs a unique `key` and a `cursor` column that increases
   when a row changes.
+- If a column's type changes, `load.py` widens it (whole numbers to decimals). A change with no safe
+  match, such as numbers to text, stops the run.
 - Rows deleted at the source are not removed here. If that matters, have the source mark them deleted.
 - Every model needs `unique` and `not_null` tests on its key. A failed test stops the export.
 - Marts read from staging, never from `raw`.

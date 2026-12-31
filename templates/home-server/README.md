@@ -52,4 +52,4 @@ sudo ./start.sh      # then open http://home.arpa
 2. Add the file to `compose.yaml`, an address to `proxy/Caddyfile`, and its name to `COMPOSE_PROFILES`.
 3. Keep its data in `${APPS_DIR}/my-app`, so it's backed up.
 
-`./check.sh` checks the files. `./test.sh` tries everything on a simulated computer, and needs Docker.
+`./check.sh` checks the files, and needs Docker.

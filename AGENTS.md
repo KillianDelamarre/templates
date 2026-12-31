@@ -8,7 +8,6 @@ does not reach the others, so check whether it applies to them too. `saas` began
 - README.md lists what each template is for. Pick the simplest one that fits.
 - Before editing a template, read its `AGENTS.md`.
 - After editing one, run its checks: `npm run check` if it has a `package.json`, otherwise `./check.sh`.
-  `home-server` also has a `./test.sh` for its scripts.
 - `scripts/` holds tools that run as they are. `files.py` reads and writes data files for them. Test them
   with `uv run scripts/test_scripts.py`.
 - `.github/workflows/ci.yml` checks the templates that changed. Each template also has its own

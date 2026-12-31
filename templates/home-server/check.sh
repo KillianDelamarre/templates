@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 docker run --rm -v "$PWD:/mnt:ro" koalaman/shellcheck:stable --external-sources --source-path=/mnt --shell=bash \
-  setup.sh start.sh backup.sh restore.sh restic.sh health.sh check.sh test.sh host/lib.sh
+  setup.sh start.sh backup.sh restore.sh restic.sh health.sh check.sh host/lib.sh
 
 settings="$(mktemp)"
 trap 'rm -f "$settings"' EXIT

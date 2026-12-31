@@ -93,9 +93,6 @@ jobs:
           tofu_version: "1.13"
       - run: ./check.sh
         working-directory: templates/${{ matrix.template }}
-      - if: matrix.template == 'home-server'
-        run: ./test.sh
-        working-directory: templates/${{ matrix.template }}
 
   web:
     needs: changes

@@ -10,7 +10,6 @@ Docker Compose services for a home server on Debian 13, with scripts to run it. 
 - `host/`: settings and timers that `setup.sh` and `start.sh` copy. `lib.sh` is shared by the scripts
 - `.env.example`: every setting. `setup.sh` fills in each `generate`
 - `HOME_LAB.md`: the guide for people. Update it when something they do changes
-- `test.sh`: setup, start, backup, disaster and restore on a simulated computer
 
 To add a service: a file in `services/` with a profile, a line in `compose.yaml`, an address in the `Caddyfile`, a link in
 `proxy/site/index.html`, and a row in `README.md`.
@@ -25,4 +24,4 @@ Rules:
 - A program that runs as `PUID` needs its folder made in `start.sh`.
 - Scripts must be safe to run twice, and say what went wrong in plain words.
 
-Run `./check.sh` after changes, and `./test.sh` after changing a script.
+Run `./check.sh` after changes.

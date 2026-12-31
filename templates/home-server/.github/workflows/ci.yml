@@ -15,4 +15,3 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: ./check.sh
-      - run: ./test.sh

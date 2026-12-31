@@ -45,7 +45,11 @@ def change_user(db: Db, admin: Admin, user_id: int, body: UserChanges):
     # Together with delete_me, this keeps at least one working admin.
     if user_id == admin.id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "You can't change your own account here")
-    user = db.get(User, user_id)
+    # Locks every admin, so two who remove each other at the same moment can't both succeed.
+    admins = select(User.id).where(User.role == Role.admin, User.disabled_at.is_(None))
+    if admin.id not in db.scalars(admins.order_by(User.id).with_for_update()).all():
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admins only")
+    user = db.get(User, user_id, with_for_update=True)
     if user is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
     if body.role is not None:

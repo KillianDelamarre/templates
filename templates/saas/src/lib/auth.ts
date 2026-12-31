@@ -32,7 +32,7 @@ export const auth = betterAuth({
       sendEmail({
         to: user.email,
         subject: "Confirm your email",
-        text: "Confirm this address so you can recover your account later.",
+        text: "Confirm this address so you can recover your account later. If you didn't sign up, ignore this email and don't open the link.",
         action: { label: "Confirm email", url },
       }),
   },

@@ -21,6 +21,8 @@ Rules:
 
 - Every route takes `CurrentUser`, `SignedIn` or `Admin`, and filters by the user's id. Return 404, not
   403, for someone else's data. A test fails if a route is public but not on its list.
+- Before changing a user's password, role or tokens, lock their row (`with_for_update`), as existing code
+  does. `tests/test_races.py` checks what happens when two requests overlap.
 - Routes that change the account itself use `SignedIn`, so a leaked API key can't take it over.
 - To change a table, edit `models.py`, run `uv run alembic revision --autogenerate -m "what changed"`,
   read the new file, then run `uv run alembic upgrade head`. Never edit a migration already applied.

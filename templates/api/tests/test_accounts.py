@@ -153,7 +153,9 @@ def test_change_password_signs_out_other_devices(
     change = {"current_password": "wrong-password", "new_password": NEW_PASSWORD}
     assert person.client.post("/auth/change-password", json=change).status_code == 403
     change["current_password"] = PASSWORD
-    assert person.client.post("/auth/change-password", json=change).status_code == 204
+    person.client.post("/api-keys", json={"name": "script"})
+    changed = person.client.post("/auth/change-password", json=change)
+    assert (changed.status_code, changed.json()) == (200, {"api_keys": 1})
     assert person.client.get("/users/me").status_code == 200
     assert visitor.get("/users/me", headers=other_device).status_code == 401
 

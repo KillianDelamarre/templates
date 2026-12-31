@@ -6,10 +6,10 @@ from datetime import UTC, datetime, timedelta
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.models import Purpose, Token
+from app.models import Purpose, Token, User
 
 LIFETIMES = {
     Purpose.session: timedelta(days=30),
@@ -43,9 +43,14 @@ def hash_secret(secret: str) -> str:
     return hashlib.sha256(secret.encode()).hexdigest()
 
 
+# Anything that changes a user's password or tokens locks the user's row first. Otherwise a sign-in
+# with the old password could slip through while the password is being changed.
+
+
 def create_token(db: Session, user_id: int, purpose: Purpose) -> str:
     """Returns the token, which is only stored as a hash. The caller commits."""
     secret, now = new_secret(), datetime.now(UTC)
+    db.execute(select(User.id).where(User.id == user_id).with_for_update())
     db.execute(delete(Token).where(Token.user_id == user_id, Token.expires_at < now))
     db.add(
         Token(
@@ -58,17 +63,18 @@ def create_token(db: Session, user_id: int, purpose: Purpose) -> str:
     return secret
 
 
-def use_once(db: Session, secret: str, purpose: Purpose) -> int | None:
-    """Deletes a one-time token and returns its user's id, or None if it's invalid or expired."""
-    return db.scalar(
-        delete(Token)
-        .where(
-            Token.token_hash == hash_secret(secret),
-            Token.purpose == purpose,
-            Token.expires_at > datetime.now(UTC),
-        )
-        .returning(Token.user_id)
+def use_once(db: Session, secret: str, purpose: Purpose) -> User | None:
+    """Deletes a one-time token and returns its user, locked, or None if it's invalid or expired."""
+    valid = (
+        Token.token_hash == hash_secret(secret),
+        Token.purpose == purpose,
+        Token.expires_at > datetime.now(UTC),
     )
+    owner = select(User).join(Token, Token.user_id == User.id).where(*valid)
+    user = db.scalar(owner.with_for_update(of=User))
+    # Another request may have used the token while this one waited for the lock.
+    used = db.scalar(delete(Token).where(*valid).returning(Token.id))
+    return user if used else None
 
 
 def delete_tokens(db: Session, user_id: int, purpose: Purpose, keep: int | None = None) -> None:

@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, status
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.auth import CurrentUser, SignedIn
@@ -53,6 +53,10 @@ class ChangePassword(BaseModel):
     new_password: NewPassword
 
 
+class PasswordChanged(BaseModel):
+    api_keys: int = Field(description="API keys that still work. Delete any you don't recognize.")
+
+
 class ConfirmPassword(BaseModel):
     password: Password
 
@@ -68,8 +72,9 @@ class UserOut(BaseModel):
 
 
 def check_password(db: Db, user: User, password: str) -> None:
-    """Asks for the password again before a sensitive change."""
+    """Asks for the password again before a sensitive change, and locks the user."""
     limit(db, f"password:{user.id}", 10, timedelta(minutes=15))
+    db.refresh(user, with_for_update=True)
     if not password_matches(password, user.password_hash):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Wrong password")
 
@@ -95,8 +100,8 @@ def sign_in(db: Db, request: Request, body: SignIn) -> SessionOut:
     ip, window = client_ip(request), timedelta(minutes=15)
     limit(db, f"sign-in:{ip}", 100, window)
     limit(db, f"sign-in:{ip}:{body.email}", 10, window)
-    user = db.scalar(select(User).where(User.email == body.email))
-    # One message for every failure, so it doesn't reveal which emails have accounts.
+    user = db.scalar(select(User).where(User.email == body.email).with_for_update())
+    # One message for every failure, so guessing here doesn't show which emails have accounts.
     if (
         not password_matches(body.password, user.password_hash if user else None)
         or user is None
@@ -116,7 +121,7 @@ def sign_out(db: Db, login: SignedIn) -> None:
 
 @router.post("/auth/verify-email", status_code=status.HTTP_204_NO_CONTENT)
 def verify_email(db: Db, body: TokenIn) -> None:
-    user = db.get(User, use_once(db, body.token, Purpose.verify_email) or 0)
+    user = use_once(db, body.token, Purpose.verify_email)
     if user is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "This link is invalid or has expired")
     user.email_verified_at = datetime.now(UTC)
@@ -134,7 +139,7 @@ def resend_verification(db: Db, tasks: BackgroundTasks, login: SignedIn) -> None
 
 @router.post("/auth/forgot-password", status_code=status.HTTP_202_ACCEPTED)
 def forgot_password(db: Db, request: Request, tasks: BackgroundTasks, body: EmailIn) -> None:
-    """Always answers the same way, so it doesn't reveal which emails have accounts."""
+    """Gives the same answer whether or not the email has an account. Sign-up does reveal that."""
     limit(db, f"forgot:{client_ip(request)}", 20, timedelta(hours=1))
     user = db.scalar(select(User).where(User.email == body.email, User.disabled_at.is_(None)))
     if user and allow(db, f"forgot:{user.id}", 3, timedelta(hours=1)):
@@ -146,7 +151,7 @@ def forgot_password(db: Db, request: Request, tasks: BackgroundTasks, body: Emai
 @router.post("/auth/reset-password", status_code=status.HTTP_204_NO_CONTENT)
 def reset_password(db: Db, body: ResetPassword) -> None:
     """Also ends every login and API key, in case someone else had access to the account."""
-    user = db.get(User, use_once(db, body.token, Purpose.reset_password) or 0)
+    user = use_once(db, body.token, Purpose.reset_password)
     if user is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "This link is invalid or has expired")
     user.password_hash = hash_password(body.password)
@@ -158,14 +163,17 @@ def reset_password(db: Db, body: ResetPassword) -> None:
     db.commit()
 
 
-@router.post("/auth/change-password", status_code=status.HTTP_204_NO_CONTENT)
-def change_password(db: Db, login: SignedIn, body: ChangePassword) -> None:
-    """Signs out every other device."""
+@router.post("/auth/change-password")
+def change_password(db: Db, login: SignedIn, body: ChangePassword) -> PasswordChanged:
+    """Signs out every other device. API keys keep working, so programs using them don't break."""
     check_password(db, login.user, body.current_password)
     login.user.password_hash = hash_password(body.new_password)
     delete_tokens(db, login.user.id, Purpose.reset_password)
     delete_tokens(db, login.user.id, Purpose.session, keep=login.token_id)
+    keys = select(func.count()).select_from(ApiKey).where(ApiKey.user_id == login.user.id)
+    result = PasswordChanged(api_keys=db.scalar(keys) or 0)
     db.commit()
+    return result
 
 
 @router.get("/users/me", response_model=UserOut)

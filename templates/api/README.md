@@ -35,5 +35,7 @@ Before real users arrive:
 
 - To send emails, set `EMAIL_DELIVERY=smtp`, `EMAIL_FROM`, `APP_URL` and the `SMTP_` settings.
 - Behind a proxy, set `FORWARDED_ALLOW_IPS` to its address. Otherwise all visitors share one sign-in limit.
+- Changing a password signs out other devices but keeps API keys. The answer says how many still work, so
+  your website can suggest checking them. Resetting a forgotten password deletes them.
 - Signing in doesn't require a confirmed email. Check `user.email_verified_at` where that matters.
 - If a website on another domain calls the API from the browser, add FastAPI's `CORSMiddleware`.

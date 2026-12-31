@@ -34,7 +34,12 @@ def send_email(to: str, subject: str, text: str) -> None:
 
 def send_verification(to: str, token: str) -> None:
     link = f"{get_settings().app_url}/verify-email?token={token}"
-    send_email(to, "Confirm your email", f"Confirm your email address:\n{link}")
+    send_email(
+        to,
+        "Confirm your email",
+        f"Confirm your email address:\n{link}\n\n"
+        "If you didn't sign up, ignore this email and don't open the link.",
+    )
 
 
 def send_password_reset(to: str, token: str) -> None:

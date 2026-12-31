@@ -8,9 +8,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import CurrentKey
+from app.auth import CurrentUser
 from app.db import Db
-from app.models import ApiKey, Item
+from app.models import Item, User
 
 router = APIRouter(prefix="/items", tags=["items"])
 
@@ -27,9 +27,9 @@ class ItemOut(BaseModel):
     created_at: datetime
 
 
-def find_item(db: Session, key: ApiKey, item_id: int) -> Item:
-    """404 for other clients' items too, so their ids aren't revealed."""
-    item = db.scalar(select(Item).where(Item.id == item_id, Item.api_key_id == key.id))
+def find_item(db: Session, user: User, item_id: int) -> Item:
+    """404 for other users' items too, so their ids aren't revealed."""
+    item = db.scalar(select(Item).where(Item.id == item_id, Item.user_id == user.id))
     if item is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Item not found")
     return item
@@ -38,41 +38,38 @@ def find_item(db: Session, key: ApiKey, item_id: int) -> Item:
 @router.get("", response_model=list[ItemOut])
 def list_items(
     db: Db,
-    key: CurrentKey,
+    user: CurrentUser,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     after: Annotated[int, Query(ge=0, description="Last id from the previous page")] = 0,
 ):
     query = (
-        select(Item)
-        .where(Item.api_key_id == key.id, Item.id > after)
-        .order_by(Item.id)
-        .limit(limit)
+        select(Item).where(Item.user_id == user.id, Item.id > after).order_by(Item.id).limit(limit)
     )
     return db.scalars(query).all()
 
 
 @router.post("", response_model=ItemOut, status_code=status.HTTP_201_CREATED)
-def create_item(db: Db, key: CurrentKey, body: ItemIn):
-    item = Item(name=body.name, api_key_id=key.id)
+def create_item(db: Db, user: CurrentUser, body: ItemIn):
+    item = Item(name=body.name, user_id=user.id)
     db.add(item)
     db.commit()
     return item
 
 
 @router.get("/{item_id}", response_model=ItemOut)
-def get_item(db: Db, key: CurrentKey, item_id: int):
-    return find_item(db, key, item_id)
+def get_item(db: Db, user: CurrentUser, item_id: int):
+    return find_item(db, user, item_id)
 
 
 @router.put("/{item_id}", response_model=ItemOut)
-def update_item(db: Db, key: CurrentKey, item_id: int, body: ItemIn):
-    item = find_item(db, key, item_id)
+def update_item(db: Db, user: CurrentUser, item_id: int, body: ItemIn):
+    item = find_item(db, user, item_id)
     item.name = body.name
     db.commit()
     return item
 
 
 @router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_item(db: Db, key: CurrentKey, item_id: int) -> None:
-    db.delete(find_item(db, key, item_id))
+def delete_item(db: Db, user: CurrentUser, item_id: int) -> None:
+    db.delete(find_item(db, user, item_id))
     db.commit()

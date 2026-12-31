@@ -4,6 +4,8 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
+    "email-validator>=2.4.0",
     "fastapi>=0.170.9",
     "psycopg[binary]>=3.3.11",
     "pydantic-settings>=2.16.4",
@@ -35,7 +37,7 @@ extend-exclude = ["migrations/versions"]
 select = ["E", "F", "I", "B", "UP", "S", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101"]
+"tests/*" = ["S101", "S105"]
 "scripts/*" = ["S603", "S607"]
 
 [tool.pyright]

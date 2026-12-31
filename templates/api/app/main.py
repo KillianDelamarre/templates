@@ -1,12 +1,13 @@
 from fastapi import FastAPI
 from sqlalchemy import text
 
-from app import items
+from app import accounts, admin, api_keys, items
 from app.config import get_settings
 from app.db import Db
 
 app = FastAPI(title=get_settings().app_name)
-app.include_router(items.router)
+for module in (accounts, api_keys, admin, items):
+    app.include_router(module.router)
 
 
 @app.get("/health", tags=["health"])

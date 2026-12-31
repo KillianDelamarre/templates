@@ -7,7 +7,7 @@ None of them use an AI service, so they cost no tokens to run.
 
 | Template | Stack | Use it for |
 |---|---|---|
-| `api` | FastAPI, Postgres, API keys | Backends and services |
+| `api` | FastAPI, Postgres, accounts, roles, API keys | Backends and services |
 | `data-pipeline` | dbt, DuckDB, Polars | Collecting, cleaning and testing data |
 | `data-analysis` | DuckDB, marimo, Streamlit | Exploring data and building dashboards |
 | `ml-project` | scikit-learn, Polars | Training, checking and using prediction models |

@@ -1,0 +1,10 @@
+.DS_Store
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+models/
+# Your data stays out of git. Only the sample is tracked.
+data/*
+!data/customers.csv

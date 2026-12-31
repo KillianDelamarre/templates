@@ -1,0 +1,7 @@
+[theme]
+# The chart colors are chosen for a light background.
+base = "light"
+primaryColor = "#257de0"
+
+[browser]
+gatherUsageStats = false

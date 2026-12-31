@@ -1,0 +1,11 @@
+models:
+  - name: customers
+    description: One row per customer, with totals from paid orders.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+  - name: daily_revenue
+    description: Paid orders and revenue per day.
+    columns:
+      - name: day
+        data_tests: [unique, not_null]

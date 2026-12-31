@@ -1,0 +1,39 @@
+import httpx
+import pytest
+
+from pipeline import http
+
+
+@pytest.fixture(autouse=True)
+def waits(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    recorded: list[int] = []
+    monkeypatch.setattr(http.time, "sleep", recorded.append)
+    return recorded
+
+
+def test_reads_every_page() -> None:
+    data = [{"id": n} for n in range(5)]
+
+    def server(request: httpx.Request) -> httpx.Response:
+        page, limit = (int(request.url.params[name]) for name in ("page", "limit"))
+        return httpx.Response(200, json=data[(page - 1) * limit : page * limit])
+
+    with httpx.Client(transport=httpx.MockTransport(server)) as client:
+        assert list(http.fetch_pages(client, "https://api.test/x", page_size=2)) == data
+
+
+def test_retries_when_busy_and_respects_retry_after(waits: list[int]) -> None:
+    responses = iter(
+        [httpx.Response(429, headers={"retry-after": "7"}), httpx.Response(503)]
+        + [httpx.Response(200, json=[])]
+    )
+    with httpx.Client(transport=httpx.MockTransport(lambda _: next(responses))) as client:
+        assert http.get_with_retry(client, "https://api.test/x", {}).status_code == 200
+    assert waits == [7, 2]
+
+
+def test_client_errors_fail_at_once(waits: list[int]) -> None:
+    transport = httpx.MockTransport(lambda _: httpx.Response(401))
+    with httpx.Client(transport=transport) as client, pytest.raises(httpx.HTTPStatusError):
+        http.get_with_retry(client, "https://api.test/x", {})
+    assert waits == []

@@ -1,0 +1,47 @@
+"""Reads paginated JSON APIs, retrying when the server is busy or the connection drops."""
+
+import time
+from collections.abc import Iterator
+from typing import Any
+
+import httpx
+
+RETRY_STATUSES = {429, 500, 502, 503, 504}
+MAX_WAIT_SECONDS = 60
+
+
+def get_with_retry(
+    client: httpx.Client, url: str, params: dict[str, Any], attempts: int = 5
+) -> httpx.Response:
+    for attempt in range(1, attempts + 1):
+        wait = min(2 ** (attempt - 1), MAX_WAIT_SECONDS)
+        try:
+            response = client.get(url, params=params)
+        except httpx.TransportError:
+            if attempt == attempts:
+                raise
+        else:
+            if response.status_code not in RETRY_STATUSES or attempt == attempts:
+                return response.raise_for_status()
+            retry_after = response.headers.get("retry-after", "")
+            if retry_after.isdigit():
+                wait = min(int(retry_after), MAX_WAIT_SECONDS)
+        time.sleep(wait)
+    raise AssertionError("unreachable")
+
+
+def fetch_pages(
+    client: httpx.Client, url: str, params: dict[str, Any] | None = None, page_size: int = 100
+) -> Iterator[dict[str, Any]]:
+    """Yields rows from an API that takes `page` and `limit` and returns a JSON list.
+
+    APIs paginate differently, so adjust this to match yours.
+    """
+    page = 1
+    while True:
+        query = {**(params or {}), "page": page, "limit": page_size}
+        rows = get_with_retry(client, url, query).json()
+        yield from rows
+        if len(rows) < page_size:
+            return
+        page += 1

@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Start a new project from a template.
+# Usage: ./new-project.sh <template> <project-name> [folder]
+set -euo pipefail
+root="$(cd "$(dirname "$0")" && pwd)"
+
+usage() {
+  echo "Usage: ./new-project.sh <template> <project-name> [folder]"
+  echo "Templates: $(cd "$root/templates" && echo *)"
+  exit 1
+}
+
+[ $# -ge 2 ] || usage
+template="$1" name="$2"
+source="$root/templates/$template"
+target="${3:-$(dirname "$root")/$name}"
+
+[[ "$template" =~ ^[a-z0-9-]+$ && -d "$source" ]] || { echo "No template called '$template'."; usage; }
+[[ "$name" =~ ^[a-z][a-z0-9-]*$ ]] || { echo "Use lowercase letters, numbers and dashes for the name."; exit 1; }
+[ ! -e "$target" ] || { echo "$target already exists."; exit 1; }
+if [ -f "$source/pyproject.toml" ] && ! command -v uv >/dev/null; then
+  echo "This template needs uv. Install it with: brew install uv"
+  exit 1
+fi
+
+# Copy only what git would track, which leaves out secrets, installed packages and local data.
+mkdir -p "$target"
+git -C "$source" ls-files --cached --others --exclude-standard |
+  while IFS= read -r file; do if [ -e "$source/$file" ]; then echo "$file"; fi; done |
+  rsync -a --files-from=- "$source/" "$target/"
+cd "$target"
+
+# my-idea -> My Idea
+title="$(echo "$name" | awk -F- '{ for (i = 1; i <= NF; i++) $i = toupper(substr($i, 1, 1)) substr($i, 2) } 1')"
+for file in README.md index.html .env.example src/config/site.ts app/config.py dashboard.py; do
+  if [ -f "$file" ]; then perl -pi -e "s/My App/$title/g" "$file"; fi
+done
+if [ -f pyproject.toml ]; then
+  perl -pi -e "s/^name = \"$template\"/name = \"$name\"/" pyproject.toml
+  uv sync
+else
+  npm pkg set name="$name"
+  npm install --no-audit --no-fund
+fi
+git init -q -b main
+
+echo
+echo "Created $target"
+echo "Next: open it and follow README.md. Packages are already installed."

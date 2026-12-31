@@ -1,0 +1,32 @@
+# Runs the checks, then publishes the Docker image to GitHub's registry (ghcr.io).
+# Start it by hand: Actions > Release > Run workflow. Your host deploys from the published image.
+name: Release
+on:
+  workflow_dispatch:
+
+concurrency: release
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and publish
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$image:$GITHUB_SHA" -t "$image:latest" .
+          docker push --all-tags "$image"

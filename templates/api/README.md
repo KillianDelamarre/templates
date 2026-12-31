@@ -20,7 +20,8 @@ must start with `postgresql+psycopg://`.
 
 ## Deploy
 
-The `Dockerfile` works on any host that runs containers. Set `DATABASE_URL`, run the image once with
+The `Dockerfile` works on any host that runs containers. On GitHub, run the Release workflow from the
+Actions tab to test the app and publish its image. Set `DATABASE_URL`, run the image once with
 the command `alembic upgrade head`, and again after each database change. Then run it normally,
 behind HTTPS. To try it all in Docker on your computer, run `docker compose --profile app up --build`.
 

@@ -13,6 +13,7 @@ Next.js app with accounts and a Postgres database.
 - `src/components/ui/`: shadcn/ui; add more with `npx shadcn@latest add <name>`
 - `Dockerfile` and `compose.yaml`: for deploying, and for Postgres without installing it. When you add a
   required variable to `src/env.ts`, give it a placeholder in the `Dockerfile` build step too
+- `.github/workflows/`: `ci.yml` runs every check on GitHub; `release.yml` publishes the Docker image, by hand
 
 Commands: `npm run setup` (once, `-- --docker` for Postgres in Docker), `npm run dev`, `npm test` (builds, then runs browser tests),
 `npm run check` (lint, typecheck, tests).

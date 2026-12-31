@@ -21,7 +21,8 @@ database whose name ends in `_test`.
 
 ## Deploy
 
-The `Dockerfile` works on any host that runs containers. Give it the variables below when it starts.
+The `Dockerfile` works on any host that runs containers. On GitHub, run the Release workflow from the
+Actions tab to test the app and publish its image. Give it the variables below when it starts.
 To try the whole app in Docker on your computer, run `docker compose --profile app up --build`.
 
 On Vercel or any Node host, set `DATABASE_URL`, `BETTER_AUTH_SECRET` (`openssl rand -hex 32`) and

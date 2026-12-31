@@ -1,4 +1,4 @@
-"""Database tables. After changing one, create a migration (see CLAUDE.md)."""
+"""Database tables. After changing one, create a migration (see AGENTS.md)."""
 
 from datetime import datetime
 

@@ -36,17 +36,20 @@ for file in README.md index.html .env.example src/config/site.ts app/config.py d
   if [ -f "$file" ]; then perl -pi -e "s/My App/$title/g" "$file"; fi
 done
 if [ -f pyproject.toml ]; then
-  perl -pi -e "s/^name = \"$template\"/name = \"$name\"/" pyproject.toml
-  # The command-line tool is called by its name, so rename that too.
   if [ -f cli/__init__.py ]; then
+    # The command-line tool is called by its name, so it appears in more places.
     perl -pi -e "s/cli-tool/$name/g" pyproject.toml cli/__init__.py README.md
     perl -pi -e "s/CLI_TOOL/$(echo "$name" | tr 'a-z-' 'A-Z_')/g" cli/settings.py
+  else
+    perl -pi -e "s/^name = \"$template\"/name = \"$name\"/" pyproject.toml
   fi
   uv sync
 else
   npm pkg set name="$name"
   npm install --no-audit --no-fund
 fi
+# Claude Code reads CLAUDE.md, other tools read AGENTS.md. This keeps one guide for both.
+echo "@AGENTS.md" > CLAUDE.md
 git init -q -b main
 
 echo

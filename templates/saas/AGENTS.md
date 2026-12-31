@@ -17,6 +17,7 @@ Next.js app with accounts, Postgres, Stripe subscriptions and email.
 - `e2e/fake-stripe.mjs`: stands in for Stripe in tests. Extend it if the app calls new Stripe endpoints
 - `Dockerfile` and `compose.yaml`: for deploying, and for Postgres without installing it. When you add a
   required variable to `src/env.ts`, give it a placeholder in the `Dockerfile` build step too
+- `.github/workflows/`: `ci.yml` runs every check on GitHub; `release.yml` publishes the Docker image, by hand
 
 Commands: `npm run setup` (once, `-- --docker` for Postgres in Docker), `npm run dev`, `npm test` (builds, then runs browser tests),
 `npm run check` (lint, typecheck, tests).

@@ -10,6 +10,8 @@ does not reach the others, so check whether it applies to them too. `saas` began
 - After editing one, run its checks: `npm run check` if it has a `package.json`, otherwise `./check.sh`.
 - `scripts/` holds tools that run as they are. `files.py` reads and writes data files for them. Test them
   with `uv run scripts/test_scripts.py`.
+- `recipes/` holds single files to copy into a project. `docs/` holds the guides. `docs/find.md` lists where
+  everything is: add a line there when you add something.
 - `.github/workflows/ci.yml` checks the templates that changed. Each template also has its own
   workflows, which only run in projects made from it.
 

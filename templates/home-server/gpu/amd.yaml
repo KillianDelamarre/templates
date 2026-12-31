@@ -1,0 +1,7 @@
+services:
+  jellyfin:
+    devices: ["/dev/dri:/dev/dri"]
+    group_add: ["${RENDER_GID:?Run setup.sh again}"]
+  ollama:
+    image: ollama/ollama:0.40.26-rocm
+    devices: ["/dev/kfd:/dev/kfd", "/dev/dri:/dev/dri"]

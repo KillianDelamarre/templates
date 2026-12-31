@@ -1,0 +1,9 @@
+# First install NVIDIA's driver and its "container toolkit". See HOME_LAB.md.
+services:
+  jellyfin:
+    deploy: &gpu
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+  ollama:
+    deploy: *gpu

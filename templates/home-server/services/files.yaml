@@ -1,0 +1,15 @@
+# Syncthing: keeps folders the same on several devices, directly between them.
+services:
+  syncthing:
+    image: syncthing/syncthing:2
+    profiles: [files]
+    restart: unless-stopped
+    hostname: home-server
+    environment:
+      TZ: ${TZ}
+      PUID: ${PUID}
+      PGID: ${PGID}
+    ports: ["${SERVER_IP}:22000:22000/tcp", "${SERVER_IP}:22000:22000/udp"]
+    volumes:
+      - ${APPS_DIR}/files:/var/syncthing/config
+      - ${STORAGE_DIR}/files:/files

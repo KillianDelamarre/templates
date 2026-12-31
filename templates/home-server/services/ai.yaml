@@ -1,0 +1,23 @@
+# Open WebUI: a chat page for local models. "models" also runs Ollama here, which holds the models.
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:0.14
+    profiles: [ai]
+    restart: unless-stopped
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_URL}
+      ENABLE_OPENAI_API: "false"
+      WEBUI_SECRET_KEY: ${WEB_SECRET}
+      WEBUI_URL: https://ai.${DOMAIN}
+    volumes: ["${APPS_DIR}/ai:/app/backend/data"]
+    security_opt: ["no-new-privileges:true"]
+
+  ollama:
+    image: ollama/ollama:0.40.26
+    profiles: [models]
+    restart: unless-stopped
+    environment:
+      # How much a model can read at once. Coding tools need 64000. Lower it if memory runs out.
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-64000}
+    volumes: ["${APPS_DIR}/models:/root/.ollama"]
+    security_opt: ["no-new-privileges:true"]

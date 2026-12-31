@@ -1,0 +1,16 @@
+# Jellyfin: movies, shows and music, on TVs, phones and browsers.
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:12
+    profiles: [media]
+    restart: unless-stopped
+    user: ${PUID}:${PGID}
+    environment:
+      TZ: ${TZ}
+      JELLYFIN_PublishedServerUrl: https://movies.${DOMAIN}
+    volumes:
+      - ${APPS_DIR}/media/config:/config
+      - ${APPS_DIR}/media/cache:/cache
+      # Read-only, so a mistake or a break-in there can't delete your collection.
+      - ${STORAGE_DIR}/media:/media:ro
+    security_opt: ["no-new-privileges:true"]

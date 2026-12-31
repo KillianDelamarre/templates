@@ -1,0 +1,5 @@
+# The chip in most Intel processors. Converts video for Jellyfin. Too slow for AI models.
+services:
+  jellyfin:
+    devices: ["/dev/dri:/dev/dri"]
+    group_add: ["${RENDER_GID:?Run setup.sh again}"]

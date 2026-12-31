@@ -1,0 +1,45 @@
+# Immich: photos and videos, sent from your phone by its app. Follows Immich's own compose file.
+# Before moving to a new major version, read https://github.com/immich-app/immich/releases
+services:
+  immich:
+    image: ghcr.io/immich-app/immich-server:v4
+    profiles: [photos]
+    restart: unless-stopped
+    environment: &settings
+      TZ: ${TZ}
+      DB_HOSTNAME: immich-db
+      DB_USERNAME: postgres
+      DB_DATABASE_NAME: immich
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOSTNAME: immich-redis
+      IMMICH_MACHINE_LEARNING_URL: http://immich-ml:3003
+    volumes: ["${STORAGE_DIR}/photos:/data"]
+    depends_on: [immich-db, immich-redis]
+    security_opt: ["no-new-privileges:true"]
+
+  # Recognizes faces and what's in a photo, on this computer.
+  immich-ml:
+    image: ghcr.io/immich-app/immich-machine-learning:v4
+    profiles: [photos]
+    restart: unless-stopped
+    environment: *settings
+    volumes: ["${APPS_DIR}/photos/models:/cache"]
+    security_opt: ["no-new-privileges:true"]
+
+  immich-redis:
+    image: valkey/valkey:9
+    profiles: [photos]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+
+  immich-db:
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+    profiles: [photos]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: immich
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes: ["${APPS_DIR}/photos/db:/var/lib/postgresql/data"]
+    shm_size: 128mb

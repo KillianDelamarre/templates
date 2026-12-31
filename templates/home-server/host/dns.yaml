@@ -1,0 +1,28 @@
+# AdGuard Home's first settings. start.sh fills them in. After that, change them on its page.
+http:
+  address: 0.0.0.0:80
+users:
+  - name: __USER__
+    password: "__PASSWORD_HASH__"
+dns:
+  bind_hosts: [0.0.0.0]
+  port: 53
+  # Everything else is looked up at Quad9, a non-profit in Switzerland, over an encrypted connection.
+  upstream_dns: ["https://dns.quad9.net/dns-query"]
+  bootstrap_dns: [9.9.9.9, 149.112.112.112]
+  ratelimit: 0
+filters:
+  - enabled: true
+    url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt
+    name: AdGuard DNS filter
+    id: 1
+filtering:
+  filtering_enabled: true
+  protection_enabled: true
+  rewrites_enabled: true
+  rewrites:
+    - { domain: "__DOMAIN__", answer: __SERVER_IP__, enabled: true }
+    - { domain: "*.__DOMAIN__", answer: __SERVER_IP__, enabled: true }
+querylog:
+  interval: 24h
+schema_version: 35

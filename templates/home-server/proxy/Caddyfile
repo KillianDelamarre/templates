@@ -1,0 +1,79 @@
+# Which name leads to which service. Caddy makes its own certificates: see HOME_LAB.md.
+{
+	local_certs
+	skip_install_trust
+}
+
+(off) {
+	handle_errors 502 503 504 {
+		respond "This service is turned off or still starting." {err.status_code}
+	}
+}
+
+# The start page. Also without HTTPS and by number, because devices get the certificate here.
+http://{$DOMAIN}, http://{$SERVER_IP}, https://{$DOMAIN} {
+	handle /home-server.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		file_server
+	}
+	handle {
+		root * /etc/caddy/site
+		templates
+		file_server
+	}
+}
+
+movies.{$DOMAIN} {
+	import off
+	reverse_proxy jellyfin:8096
+}
+
+photos.{$DOMAIN} {
+	import off
+	reverse_proxy immich:2283
+}
+
+files.{$DOMAIN} {
+	import off
+	reverse_proxy syncthing:8384
+}
+
+passwords.{$DOMAIN} {
+	import off
+	reverse_proxy vaultwarden:8080
+}
+
+code.{$DOMAIN} {
+	import off
+	reverse_proxy forgejo:3000
+}
+
+ai.{$DOMAIN} {
+	import off
+	reverse_proxy open-webui:8080
+}
+
+# Ollama has no password of its own, so this asks for AI_KEY.
+ollama.{$DOMAIN} {
+	import off
+	@allowed header Authorization "Bearer {$AI_KEY}"
+	handle @allowed {
+		reverse_proxy {$OLLAMA_URL} {
+			header_up Host {upstream_hostport}
+			header_up -Authorization
+		}
+	}
+	respond "Send AI_KEY from .env as the API key." 401
+}
+
+dns.{$DOMAIN} {
+	import off
+	reverse_proxy adguard:80
+}
+
+vpn.{$DOMAIN} {
+	import off
+	reverse_proxy wg-easy:51821
+}

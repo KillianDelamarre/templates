@@ -1,0 +1,29 @@
+# Everything the server runs. COMPOSE_PROFILES in .env decides which services are on.
+# To add one: a file in services/, a line here, an address in proxy/Caddyfile, a link in proxy/site.
+name: home
+include:
+  # Together, because a graphics chip changes the settings of both.
+  - path: [services/media.yaml, services/ai.yaml, "gpu/${GPU:-none}.yaml"]
+  - services/photos.yaml
+  - services/files.yaml
+  - services/passwords.yaml
+  - services/code.yaml
+  - services/dns.yaml
+  - services/vpn.yaml
+
+services:
+  # The only way in: gives every service a name and HTTPS.
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["${SERVER_IP:?Run setup.sh first}:80:80", "${SERVER_IP}:443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+      SERVER_IP: ${SERVER_IP}
+      AI_KEY: ${AI_KEY}
+      OLLAMA_URL: ${OLLAMA_URL}
+      SERVICES: ${COMPOSE_PROFILES}
+    volumes:
+      - ./proxy:/etc/caddy:ro
+      - ${APPS_DIR}/proxy:/data
+    security_opt: ["no-new-privileges:true"]

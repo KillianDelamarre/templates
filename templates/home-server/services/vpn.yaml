@@ -1,0 +1,23 @@
+# WireGuard, with a page to add devices: a private way into your home from anywhere.
+services:
+  wg-easy:
+    image: ghcr.io/wg-easy/wg-easy:15
+    profiles: [vpn]
+    restart: unless-stopped
+    environment:
+      # Only used on the first start. Later, change them on its page.
+      INIT_ENABLED: "true"
+      INIT_USERNAME: ${ADMIN_USER}
+      INIT_PASSWORD: ${ADMIN_PASSWORD}
+      INIT_HOST: ${VPN_ADDRESS}
+      INIT_PORT: 51820
+      INIT_DNS: ${SERVER_IP}
+      # Devices only use it to reach this server. The rest of their internet stays direct.
+      INIT_ALLOWED_IPS: ${SERVER_IP}/32
+      DISABLE_IPV6: "true"
+    ports: ["${SERVER_IP}:51820:51820/udp"]
+    volumes: ["${APPS_DIR}/vpn:/etc/wireguard"]
+    cap_add: [NET_ADMIN]
+    sysctls:
+      net.ipv4.ip_forward: 1
+      net.ipv4.conf.all.src_valid_mark: 1

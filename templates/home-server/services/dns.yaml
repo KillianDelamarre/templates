@@ -1,0 +1,13 @@
+# AdGuard Home: gives your services their names, and blocks ads and trackers on every device.
+services:
+  adguard:
+    image: adguard/adguardhome:v1.0.3
+    profiles: [dns]
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+    ports: ["${SERVER_IP}:53:53/tcp", "${SERVER_IP}:53:53/udp"]
+    volumes:
+      - ${APPS_DIR}/dns/conf:/opt/adguardhome/conf
+      - ${APPS_DIR}/dns/work:/opt/adguardhome/work
+    security_opt: ["no-new-privileges:true"]

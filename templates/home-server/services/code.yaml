@@ -1,0 +1,56 @@
+# Forgejo: your own GitHub. "code-checks" also runs the workflows in .github/workflows.
+services:
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:17
+    profiles: [code]
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+      USER_UID: ${PUID}
+      USER_GID: ${PGID}
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__server__ROOT_URL: https://code.${DOMAIN}/
+      FORGEJO__server__SSH_DOMAIN: code.${DOMAIN}
+      FORGEJO__server__SSH_PORT: 2222
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+      FORGEJO__service__REQUIRE_SIGNIN_VIEW: "true"
+      # Where steps like "uses: actions/checkout" come from.
+      FORGEJO__actions__DEFAULT_ACTIONS_URL: https://github.com
+    ports: ["${SERVER_IP}:2222:22"]
+    volumes: ["${APPS_DIR}/code:/data"]
+    networks: [default, checks]
+
+  # start.sh writes its settings.
+  forgejo-runner:
+    image: code.forgejo.org/forgejo/runner:13
+    profiles: [code-checks]
+    restart: unless-stopped
+    user: "0"
+    command: ["forgejo-runner", "daemon", "--config", "/data/config.yaml"]
+    environment:
+      DOCKER_HOST: unix:///run/checks/docker.sock
+    volumes:
+      - ${APPS_DIR}/code-checks:/data
+      - checks-socket:/run/checks
+    depends_on: [checks-docker]
+    networks: [checks]
+
+  # A Docker of its own, so that checks can't see the other services. It could still take over the
+  # server if someone tried, so only run code you trust.
+  checks-docker:
+    image: docker:29-dind
+    profiles: [code-checks]
+    restart: unless-stopped
+    privileged: true
+    command: ["dockerd", "--host=unix:///run/checks/docker.sock"]
+    volumes:
+      - checks-socket:/run/checks
+      - checks-images:/var/lib/docker
+    networks: [checks]
+
+networks:
+  checks:
+
+volumes:
+  checks-socket:
+  checks-images:

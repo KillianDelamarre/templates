@@ -1,0 +1,6 @@
+[Unit]
+Description=Check the home server's disks, services and backups
+
+[Service]
+Type=oneshot
+ExecStart=__DIR__/health.sh

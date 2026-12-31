@@ -54,7 +54,7 @@ cd "$target"
 # my-idea -> My Idea
 title="$(echo "$name" | awk -F- '{ for (i = 1; i <= NF; i++) $i = toupper(substr($i, 1, 1)) substr($i, 2) } 1')"
 for file in README.md index.html .env.example src/config/site.ts app/config.py dashboard.py \
-  wxt.config.ts src/entrypoints/popup/index.html src-tauri/tauri.conf.json app/.env.example; do
+  wxt.config.ts src/entrypoints/popup/index.html src-tauri/tauri.conf.json app/.env.example proxy/site/index.html; do
   if [ -f "$file" ]; then perl -pi -e "s/My App/$title/g" "$file"; fi
 done
 if [ -f pyproject.toml ]; then
@@ -78,7 +78,7 @@ elif [ -f Cargo.toml ]; then
   cargo fetch
 elif [ -f main.tf ]; then
   perl -pi -e "s/my-app/$name/g" variables.tf terraform.tfvars.example app/.env.example
-else
+elif [ -f package.json ]; then
   npm pkg set name="$name"
   for file in wxt.config.ts src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json; do
     if [ -f "$file" ]; then perl -pi -e "s/$template/$name/g" "$file"; fi

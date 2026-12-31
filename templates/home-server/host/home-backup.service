@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up the home server
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=__DIR__/backup.sh
+Nice=10
+IOSchedulingClass=idle

@@ -18,7 +18,7 @@ jobs:
       python: ${{ steps.find.outputs.python }}
       web: ${{ steps.find.outputs.web }}
       rust: ${{ steps.find.outputs.rust }}
-      tofu: ${{ steps.find.outputs.tofu }}
+      servers: ${{ steps.find.outputs.servers }}
       scripts: ${{ steps.find.outputs.scripts }}
     steps:
       - uses: actions/checkout@v7
@@ -76,21 +76,25 @@ jobs:
       - run: ./check.sh
         working-directory: templates/${{ matrix.template }}
 
-  tofu:
+  servers:
     needs: changes
-    if: needs.changes.outputs.tofu != '[]'
+    if: needs.changes.outputs.servers != '[]'
     strategy:
       fail-fast: false
       matrix:
-        template: ${{ fromJSON(needs.changes.outputs.tofu) }}
+        template: ${{ fromJSON(needs.changes.outputs.servers) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: opentofu/setup-opentofu@v2
+      - if: matrix.template == 'infrastructure'
+        uses: opentofu/setup-opentofu@v2
         with:
           tofu_version: "1.13"
       - run: ./check.sh
+        working-directory: templates/${{ matrix.template }}
+      - if: matrix.template == 'home-server'
+        run: ./test.sh
         working-directory: templates/${{ matrix.template }}
 
   web:

@@ -1,0 +1,7 @@
+[Timer]
+OnCalendar=*-*-* 03:00
+# If the computer was off, runs as soon as it's back.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -4,6 +4,9 @@ Working starting points for new projects. Copy one, then build only what's uniqu
 None of them need AI to run. To have AI help you build, use a model on your own computer:
 [LOCAL_AI.md](LOCAL_AI.md) explains how.
 
+Want to depend less on big companies? [Build your own home server](templates/home-server/HOME_LAB.md) is a guide from
+choosing the hardware to your own films, photos, passwords, code and AI at home.
+
 **Backend and data** (Python)
 
 | Template | Stack | Use it for |
@@ -23,7 +26,8 @@ None of them need AI to run. To have AI help you build, use a model on your own 
 | `linux-service` | Python, systemd | Programs that run in the background on a server or Raspberry Pi, always or on a schedule. Includes a chat bot |
 | `systems-tool` | Rust | Fast command-line programs that ship as a single file |
 | `embedded` | C++, ESP32, PlatformIO | Sensors, gadgets and other devices |
-| `infrastructure` | OpenTofu, Hetzner, Docker | A server for your app, with HTTPS, a database and backups |
+| `home-server` | Docker, Debian | Films, photos, files, passwords, code, AI and backups on your own computer at home |
+| `infrastructure` | OpenTofu, Hetzner, Docker | A rented server for your app, with HTTPS, a database and backups |
 
 **Web, browser and desktop** (TypeScript)
 
@@ -52,6 +56,7 @@ What each one needs on your computer. Everything else downloads by itself.
 | `systems-tool`, `desktop-app` | [Rust](https://rustup.rs) |
 | `api`, `web-fullstack`, `saas` | Postgres or Docker as well |
 | `embedded`, `systems-tool`, `desktop-app` | A C compiler as well (on a Mac: `xcode-select --install`) |
+| `home-server` | A computer with Debian 13 to run it on. Docker, only to test changes |
 | `infrastructure` | [OpenTofu](https://opentofu.org) (`brew install opentofu`) and a Hetzner account, which costs money |
 
 ## Scripts

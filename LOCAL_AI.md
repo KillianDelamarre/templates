@@ -51,5 +51,5 @@ Local models are usually weaker than the big paid ones. These habits make up for
 - Some of these programs also offer online models. In Ollama, those have `cloud` in their name. To be sure that yours is
   local, turn off the internet and ask it something.
 - To use a model on another computer, set `OLLAMA_HOST=0.0.0.0` there and use its address here. Only do that on a
-  network you trust: Ollama has no password.
+  network you trust: Ollama has no password. The `home-server` template adds one, and a chat page for every device.
 - Installing packages still needs the internet. After that, you can work offline.

@@ -3,4 +3,5 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 uv run pio test -e native
-uv run pio run -e esp32
+uv run pio run --silent -e esp32
+echo "Built for the board"

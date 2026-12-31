@@ -1,41 +1,18 @@
 """What happens when two requests overlap. These save for real, unlike the other tests."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from threading import Thread
 
-import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
-from sqlalchemy import delete, select, update
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.db import get_engine
 from app.main import app
-from app.models import RateLimit, Role, User
+from app.models import Role, User
 from app.security import hash_password
-from tests.conftest import PASSWORD
-
-
-@pytest.fixture
-def ids(outbox: list) -> Iterator[dict[str, int]]:
-    """Two saved users, by name."""
-    emails = {name: f"{name}@races.example.com" for name in ("ann", "bob")}
-    for email in emails.values():
-        body = {"email": email, "password": PASSWORD}
-        assert TestClient(app).post("/auth/sign-up", json=body).status_code == 201
-    with Session(get_engine()) as db:
-        yield {
-            n: db.scalars(select(User.id).where(User.email == e)).one() for n, e in emails.items()
-        }
-        db.rollback()
-        db.execute(delete(User).where(User.email.in_(emails.values())))
-        db.execute(delete(RateLimit))
-        db.commit()
-
-
-def sign_in(name: str) -> Response:
-    body = {"email": f"{name}@races.example.com", "password": PASSWORD}
-    return TestClient(app).post("/auth/sign-in", json=body)
+from tests.conftest import sign_in
 
 
 def during(user_id: int, change: dict, request: Callable[[], Response]) -> Response:

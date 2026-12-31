@@ -1,0 +1,18 @@
+#cloud-config
+# Runs once, when the server is created.
+package_update: true
+package_upgrade: true
+packages: [docker.io, docker-compose-v2]
+ssh_pwauth: false
+write_files:
+  # Without a limit, logs slowly fill the disk.
+  - path: /etc/docker/daemon.json
+    content: '{"log-driver": "local"}'
+  # Security updates install by themselves. This restarts the server at night when one needs it.
+  - path: /etc/apt/apt.conf.d/60-restart
+    content: |
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "04:00";
+runcmd:
+  - systemctl restart docker
+  - docker image prune --force

@@ -23,15 +23,21 @@ if [ -f "$source/pyproject.toml" ] && ! command -v uv >/dev/null; then
   exit 1
 fi
 
-if [ -f "$source/Cargo.toml" ] && ! command -v cargo >/dev/null; then
+if [ -f "$source/Cargo.toml" -o -f "$source/src-tauri/Cargo.toml" ] && ! command -v cargo >/dev/null; then
   echo "This template needs Rust. Install it from https://rustup.rs"
   exit 1
 fi
 
 # A project can't have the same name as a package it uses.
-if grep -qsE "^name = \"$name\"$" "$source/uv.lock" "$source/Cargo.lock" && [ "$name" != "$template" ] ||
+if grep -qsE "^name = \"$name\"$" "$source/uv.lock" "$source/Cargo.lock" "$source/src-tauri/Cargo.lock" && [ "$name" != "$template" ] ||
   grep -qsF "\"node_modules/$name\":" "$source/package-lock.json"; then
   echo "'$name' is the name of a package this template uses. Choose another name."
+  exit 1
+fi
+
+if [ "$template" = python-library ] && ! uv run --no-project python -c \
+  "import keyword, sys; n = sys.argv[1]; sys.exit(n in sys.stdlib_module_names or keyword.iskeyword(n))" "${name//-/_}"; then
+  echo "'$name' is part of Python itself, so it couldn't be imported. Choose another name."
   exit 1
 fi
 
@@ -47,7 +53,8 @@ cd "$target"
 
 # my-idea -> My Idea
 title="$(echo "$name" | awk -F- '{ for (i = 1; i <= NF; i++) $i = toupper(substr($i, 1, 1)) substr($i, 2) } 1')"
-for file in README.md index.html .env.example src/config/site.ts app/config.py dashboard.py; do
+for file in README.md index.html .env.example src/config/site.ts app/config.py dashboard.py \
+  wxt.config.ts src/entrypoints/popup/index.html src-tauri/tauri.conf.json app/.env.example; do
   if [ -f "$file" ]; then perl -pi -e "s/My App/$title/g" "$file"; fi
 done
 if [ -f pyproject.toml ]; then
@@ -58,18 +65,28 @@ if [ -f pyproject.toml ]; then
     perl -pi -e "s/^name = \"$template\"/name = \"$name\"/" pyproject.toml
   fi
   if [ -f install.sh ]; then perl -pi -e "s/my-app/$name/g" README.md; fi
+  if [ -d src/python_library ]; then
+    # People import a library by its name, so it appears everywhere: my-lib, and my_lib in Python.
+    module="${name//-/_}"
+    git -C "$source" ls-files --cached --others --exclude-standard | grep -v '^uv.lock$' |
+      xargs perl -pi -e "s/python-library/$name/g; s/python_library/$module/g"
+    mv src/python_library "src/$module"
+  fi
   uv sync
 elif [ -f Cargo.toml ]; then
   perl -pi -e "s/$template/$name/g" Cargo.toml Cargo.lock README.md AGENTS.md src/main.rs
   cargo fetch
+elif [ -f main.tf ]; then
+  perl -pi -e "s/my-app/$name/g" variables.tf terraform.tfvars.example app/.env.example
 else
   npm pkg set name="$name"
+  for file in wxt.config.ts src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json; do
+    if [ -f "$file" ]; then perl -pi -e "s/$template/$name/g" "$file"; fi
+  done
   npm install --no-audit --no-fund
 fi
-# Claude Code reads CLAUDE.md, other tools read AGENTS.md. This keeps one guide for both.
-echo "@AGENTS.md" > CLAUDE.md
 git init -q -b main
 
 echo
 echo "Created $target"
-echo "Next: open it and follow README.md. Packages are already installed."
+echo "Next: open it and follow README.md."

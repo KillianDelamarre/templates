@@ -1,0 +1,55 @@
+# What runs on the server. deploy.sh copies this folder there. Settings come from .env.
+name: app
+services:
+  caddy: # Receives visitors, and gets and renews the HTTPS certificate by itself.
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in app/.env}
+      APP_PORT: ${APP_PORT:?Set APP_PORT in app/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+
+  app:
+    image: ${IMAGE:?Set IMAGE in app/.env}:${TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Updates the database's tables before each new version starts.
+  migrate:
+    # For web-fullstack and saas, use this image and delete the command:
+    # image: ${IMAGE}-migrate:${TAG:-latest}
+    image: ${IMAGE}:${TAG:-latest}
+    command: ["alembic", "upgrade", "head"]
+    env_file: .env
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Background jobs, for the api template. Delete it if you don't use them.
+  worker:
+    image: ${IMAGE}:${TAG:-latest}
+    command: ["python", "-m", "app.worker"]
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Can't be reached from the internet. To move to a new major version, back up and restore.
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in app/.env}
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  caddy:
+  db:

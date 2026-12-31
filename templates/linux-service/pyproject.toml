@@ -6,6 +6,7 @@ dependencies = ["pydantic-settings>=2.16.4"]
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.4",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
@@ -25,6 +26,6 @@ select = ["E", "F", "I", "B", "UP", "S", "SIM"]
 "tests/*" = ["S101"]
 
 [tool.pyright]
-include = ["service", "tests"]
+include = ["examples", "service", "tests"]
 venvPath = "."
 venv = ".venv"

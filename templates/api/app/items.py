@@ -10,13 +10,22 @@ from sqlalchemy.orm import Session
 
 from app.auth import CurrentUser
 from app.db import Db
+from app.events import publish
+from app.jobs import enqueue, job
 from app.models import Item, User
 
 router = APIRouter(prefix="/items", tags=["items"])
 
 
+Name = Annotated[str, Field(min_length=1, max_length=200)]
+
+
 class ItemIn(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+    name: Name
+
+
+class ImportIn(BaseModel):
+    names: list[Name] = Field(min_length=1, max_length=1000)
 
 
 class ItemOut(BaseModel):
@@ -54,6 +63,20 @@ def create_item(db: Db, user: CurrentUser, body: ItemIn):
     db.add(item)
     db.commit()
     return item
+
+
+@job
+def import_items(db: Session, user_id: int, names: list[str]) -> None:
+    """Example job. It adds its changes and lets the worker commit them."""
+    db.add_all(Item(name=name, user_id=user_id) for name in names)
+    publish(db, user_id, "items-imported", count=len(names))
+
+
+@router.post("/import", status_code=status.HTTP_202_ACCEPTED)
+def start_import(db: Db, user: CurrentUser, body: ImportIn) -> None:
+    """Adds many items in the background. Sends "items-imported" when it's done."""
+    enqueue(db, import_items, user_id=user.id, names=body.names)
+    db.commit()
 
 
 @router.get("/{item_id}", response_model=ItemOut)

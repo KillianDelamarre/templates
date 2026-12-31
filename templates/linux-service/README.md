@@ -9,7 +9,8 @@ uv run python -m service --once   # does the work once, also on a Mac
 uv run python -m service          # keeps running. Stop with Ctrl+C
 ```
 
-Replace the example in `service/work.py` with your own work.
+Replace the example in `service/work.py` with your own work. For a Telegram bot, start from
+`examples/telegram_bot.py`, which explains how.
 
 ## Install it on Linux
 

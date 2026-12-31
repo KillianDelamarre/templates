@@ -1,16 +1,27 @@
+import asyncio
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import DataError
 
-from app import accounts, admin, api_keys, items
+from app import accounts, admin, api_keys, events, items
 from app.config import get_settings
 from app.db import Db
 
-app = FastAPI(title=get_settings().app_name)
-for module in (accounts, api_keys, admin, items):
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    listener = asyncio.create_task(events.hub.listen())
+    yield
+    listener.cancel()
+
+
+app = FastAPI(title=get_settings().app_name, lifespan=lifespan)
+for module in (accounts, api_keys, admin, events, items):
     app.include_router(module.router)
 
 

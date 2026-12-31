@@ -9,7 +9,8 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import make_url
+from httpx2 import Response
+from sqlalchemy import delete, make_url, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -23,6 +24,7 @@ get_settings.cache_clear()
 
 from app.db import get_db, get_engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import RateLimit, User  # noqa: E402
 
 PASSWORD = "correct-horse-battery"
 
@@ -83,3 +85,25 @@ def make_person(visitor: TestClient) -> Callable[[], Person]:
 @pytest.fixture
 def client(make_person: Callable[[], Person]) -> TestClient:
     return make_person().client
+
+
+@pytest.fixture
+def ids(outbox: list) -> Iterator[dict[str, int]]:
+    """Two users saved for real, by name, for tests that need several connections."""
+    emails = {name: f"{name}@saved.example.com" for name in ("ann", "bob")}
+    for email in emails.values():
+        body = {"email": email, "password": PASSWORD}
+        assert TestClient(app).post("/auth/sign-up", json=body).status_code == 201
+    with Session(get_engine()) as db:
+        yield {
+            n: db.scalars(select(User.id).where(User.email == e)).one() for n, e in emails.items()
+        }
+        db.rollback()
+        db.execute(delete(User).where(User.email.in_(emails.values())))
+        db.execute(delete(RateLimit))
+        db.commit()
+
+
+def sign_in(name: str) -> Response:
+    body = {"email": f"{name}@saved.example.com", "password": PASSWORD}
+    return TestClient(app).post("/auth/sign-in", json=body)

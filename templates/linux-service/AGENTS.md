@@ -3,6 +3,7 @@
 Python program that systemd keeps running on Linux.
 
 - `service/work.py`: what it does each time. An example, meant to be replaced
+- `examples/telegram_bot.py`: a chat bot to use as `service/work.py`. Delete `examples/` and its test if unused
 - `service/__main__.py`: the loop, stopping cleanly, and `--once`
 - `service/config.py`: settings. Also add new ones to `settings.env.example`
 - `service/systemd.py`: tells systemd that it's ready and not frozen

@@ -22,7 +22,9 @@ class Source:
 
 
 def fetch_csv(name: str) -> Callable[[datetime | None], pl.DataFrame]:
-    """Example source. For an API, build the DataFrame from `pipeline.http.fetch_pages`."""
+    """Example source. For an API, build the DataFrame from `pipeline.http.fetch_pages`, and for
+    a website, from `pipeline.scrape.scrape`.
+    """
 
     def fetch(since: datetime | None) -> pl.DataFrame:
         path = ROOT / "sample_data" / f"{name}.csv"

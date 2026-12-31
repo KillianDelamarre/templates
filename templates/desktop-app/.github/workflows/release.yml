@@ -1,0 +1,69 @@
+# Runs the checks, then makes the installers and publishes them as a GitHub release.
+# Start it by hand: Actions > Release > Run workflow. The version comes from package.json.
+name: Release
+on:
+  workflow_dispatch:
+
+concurrency: release
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: check
+    strategy:
+      matrix:
+        include:
+          - { os: macos-latest, args: "--target universal-apple-darwin --bundles dmg" }
+          - { os: windows-latest, args: "--bundles nsis" }
+          # The older Ubuntu, so the app also runs on older systems.
+          - { os: ubuntu-22.04, args: "--bundles deb,appimage" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev
+      - if: runner.os == 'macOS'
+        working-directory: src-tauri
+        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+      - run: npm ci
+      - run: npm run build -- ${{ matrix.args }}
+      - run: |
+          mkdir installers
+          find src-tauri/target -path '*/bundle/*' -type f \
+            \( -name '*.dmg' -o -name '*.exe' -o -name '*.deb' -o -name '*.AppImage' \) -exec cp {} installers/ \;
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}
+          path: installers
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: installers
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(jq -r .version package.json)"
+          gh release create "v$version" installers/* --target "$GITHUB_SHA" --generate-notes

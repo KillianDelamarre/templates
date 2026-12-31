@@ -33,5 +33,14 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
 
+  worker:
+    profiles: [app]
+    build: .
+    command: ["python", "-m", "app.worker"]
+    env_file: [{ path: .env, required: false }]
+    environment: *environment
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
 volumes:
   db:

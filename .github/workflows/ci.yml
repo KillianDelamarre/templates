@@ -18,6 +18,7 @@ jobs:
       python: ${{ steps.find.outputs.python }}
       web: ${{ steps.find.outputs.web }}
       rust: ${{ steps.find.outputs.rust }}
+      tofu: ${{ steps.find.outputs.tofu }}
       scripts: ${{ steps.find.outputs.scripts }}
     steps:
       - uses: actions/checkout@v7
@@ -75,6 +76,23 @@ jobs:
       - run: ./check.sh
         working-directory: templates/${{ matrix.template }}
 
+  tofu:
+    needs: changes
+    if: needs.changes.outputs.tofu != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        template: ${{ fromJSON(needs.changes.outputs.tofu) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: opentofu/setup-opentofu@v2
+        with:
+          tofu_version: "1.13"
+      - run: ./check.sh
+        working-directory: templates/${{ matrix.template }}
+
   web:
     needs: changes
     if: needs.changes.outputs.web != '[]'
@@ -83,7 +101,7 @@ jobs:
       matrix:
         template: ${{ fromJSON(needs.changes.outputs.web) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17-alpine
@@ -104,7 +122,11 @@ jobs:
           cache: npm
           cache-dependency-path: templates/${{ matrix.template }}/package-lock.json
       - run: npm ci
-      - if: matrix.template != 'web-basic'
+      - if: matrix.template == 'browser-extension'
+        run: npx playwright install --with-deps chromium
+      - if: matrix.template == 'desktop-app'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev
+      - if: matrix.template == 'web-fullstack' || matrix.template == 'saas'
         run: |
           npx playwright install --with-deps chromium-headless-shell
           npm run setup

@@ -1,33 +1,39 @@
 # Project templates
 
 Working starting points for new projects. Copy one, then build only what's unique to your idea.
-None of them use an AI service, so they cost no tokens to run.
+None of them need AI to run. To have AI help you build, use a model on your own computer:
+[LOCAL_AI.md](LOCAL_AI.md) explains how.
 
 **Backend and data** (Python)
 
 | Template | Stack | Use it for |
 |---|---|---|
-| `api` | FastAPI, Postgres, accounts, roles, API keys | Backends and services |
-| `data-pipeline` | dbt, DuckDB, Polars | Collecting, cleaning and testing data |
+| `api` | FastAPI, Postgres, accounts, API keys, background jobs, live updates | Backends and services |
+| `data-pipeline` | dbt, DuckDB, Polars | Collecting data from files, APIs and web pages, then cleaning and testing it |
 | `data-analysis` | DuckDB, marimo, Streamlit | Exploring data and building dashboards |
 | `ml-project` | scikit-learn, Polars | Training, checking and using prediction models |
+| `deep-learning` | PyTorch | Teaching a model to recognize images |
 | `cli-tool` | Typer | Command-line tools with commands and options |
+| `python-library` | uv, PyPI | Code you want to share between projects |
 
 **Systems and devices**
 
 | Template | Stack | Use it for |
 |---|---|---|
-| `linux-service` | Python, systemd | Programs that run in the background on a server or Raspberry Pi, always or on a schedule |
+| `linux-service` | Python, systemd | Programs that run in the background on a server or Raspberry Pi, always or on a schedule. Includes a chat bot |
 | `systems-tool` | Rust | Fast command-line programs that ship as a single file |
 | `embedded` | C++, ESP32, PlatformIO | Sensors, gadgets and other devices |
+| `infrastructure` | OpenTofu, Hetzner, Docker | A server for your app, with HTTPS, a database and backups |
 
-**Web apps** (TypeScript)
+**Web, browser and desktop** (TypeScript)
 
 | Template | Stack | Use it for |
 |---|---|---|
 | `web-basic` | React, Vite | Small tools and prototypes: no accounts, no server |
 | `web-fullstack` | Next.js, Postgres, login, password reset | Apps with accounts and saved data |
 | `saas` | `web-fullstack` plus Stripe subscriptions | Anything you want to charge for |
+| `browser-extension` | React, WXT | Adding to websites, in Chrome, Edge and Firefox |
+| `desktop-app` | React, Rust, Tauri | Apps for Mac, Windows and Linux |
 
 ## Start a project
 
@@ -42,10 +48,11 @@ What each one needs on your computer. Everything else downloads by itself.
 | Templates | Install first |
 |---|---|
 | Python ones and `embedded` | [uv](https://docs.astral.sh/uv/) (`brew install uv`), which also installs the right Python |
-| Web ones | Node 24 |
-| `systems-tool` | [Rust](https://rustup.rs) |
+| Web, browser and desktop ones | Node 24 |
+| `systems-tool`, `desktop-app` | [Rust](https://rustup.rs) |
 | `api`, `web-fullstack`, `saas` | Postgres or Docker as well |
-| `embedded`, `systems-tool` | A C compiler as well (on a Mac: `xcode-select --install`) |
+| `embedded`, `systems-tool`, `desktop-app` | A C compiler as well (on a Mac: `xcode-select --install`) |
+| `infrastructure` | [OpenTofu](https://opentofu.org) (`brew install opentofu`) and a Hetzner account, which costs money |
 
 ## Scripts
 

@@ -10,6 +10,8 @@ FastAPI, SQLAlchemy and Postgres.
 - `app/security.py`: password hashing, logins and one-time links. Only hashes are stored
 - `app/rate_limit.py`: `limit()`, for routes that could be abused
 - `app/email.py`: `send_email()`. Prints to the terminal unless `EMAIL_DELIVERY=smtp`
+- `app/jobs.py`: `enqueue()`, for work that's slow or should happen later. `app/worker.py` does it
+- `app/events.py`: `publish()` sends live updates to a user's open pages, at `/events`
 - `app/items.py`: example resource. Copy its shape for new ones, then delete it and
   `tests/test_items.py` (keep its health and migration tests)
 - `migrations/`: database changes (Alembic)
@@ -26,6 +28,11 @@ Rules:
 - Routes that change the account itself use `SignedIn`, so a leaked API key can't take it over.
 - To change a table, edit `models.py`, run `uv run alembic revision --autogenerate -m "what changed"`,
   read the new file, then run `uv run alembic upgrade head`. Never edit a migration already applied.
-- Routes are plain `def`, because the database calls are blocking. Don't make them `async def`.
+- Routes are plain `def`, because the database calls are blocking. Don't make them `async def`. The
+  one exception is the stream in `events.py`, which lets go of its database connection first.
+- Jobs are functions marked `@job`, as in `items.py`. They don't commit: the worker does that. A job may run
+  again after a failure or after 10 minutes, so anything outside the database, such as a payment, must
+  be safe to repeat.
+- Live updates can be missed. They tell a page to load its data again, and never carry the only copy.
 
 Run `./check.sh` after changes.

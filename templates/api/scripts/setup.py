@@ -54,7 +54,7 @@ def main() -> None:
             f"run this again with --docker.\n{error}"
         ) from error
     subprocess.run(["alembic", "upgrade", "head"], check=True)
-    print("Ready. Run: uv run uvicorn app.main:app --reload")
+    print("Ready. Run: uv run uvicorn app.main:app --reload --timeout-graceful-shutdown 1")
 
 
 if __name__ == "__main__":

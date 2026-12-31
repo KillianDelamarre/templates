@@ -1,0 +1,31 @@
+# Runs the checks, then publishes the version in pyproject.toml to PyPI and tags it on GitHub.
+# Start it by hand: Actions > Release > Run workflow. README.md explains the setup it needs once.
+name: Release
+on:
+  workflow_dispatch:
+
+concurrency: release
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      contents: write
+      id-token: write # Proves to PyPI that this is your repository, instead of a password.
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv build
+      - run: uv publish --trusted-publishing always
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$(uv version --short)" dist/* --target "$GITHUB_SHA" --generate-notes

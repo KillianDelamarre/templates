@@ -12,6 +12,7 @@ This runs on the sample data and writes `data/warehouse.duckdb` and `data/export
 The exports can go straight into the `data/` folder of a `data-analysis` project.
 
 To use your own data, edit `pipeline/sources.py`, then the SQL in `transform/models/`.
+There are helpers for APIs (`pipeline/http.py`) and for websites without one (`pipeline/scrape.py`).
 
 `./check.sh` runs every check.
 

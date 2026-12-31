@@ -12,4 +12,5 @@ COPY migrations ./migrations
 RUN useradd --system app
 USER app
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Live updates stay open, so stopping needs a time limit. Docker's own is 10 seconds.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-graceful-shutdown", "5"]

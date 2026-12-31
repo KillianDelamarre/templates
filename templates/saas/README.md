@@ -1,12 +1,14 @@
 # My App
 
-You need Node 24 and Postgres.
+You need Node 24, and either Postgres or Docker.
 
 ```sh
 npm install
 npm run setup   # creates .env, the database and its tables
 npm run dev
 ```
+
+No Postgres installed? Run `npm run setup -- --docker` instead, which runs it in Docker.
 
 To use a hosted database such as Neon, run setup once, set `DATABASE_URL` in `.env`, and run it again.
 
@@ -34,6 +36,9 @@ Verify your domain at https://resend.com, then set `EMAIL_DELIVERY=resend`, `RES
 database whose name ends in `_test`, and a fake Stripe, so they never touch your Stripe account.
 
 ## Deploy
+
+The `Dockerfile` works on any host that runs containers. Give it the variables below when it starts.
+To try the whole app in Docker on your computer, run `docker compose --profile app up --build`.
 
 On Vercel or any Node host:
 

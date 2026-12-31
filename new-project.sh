@@ -37,6 +37,11 @@ for file in README.md index.html .env.example src/config/site.ts app/config.py d
 done
 if [ -f pyproject.toml ]; then
   perl -pi -e "s/^name = \"$template\"/name = \"$name\"/" pyproject.toml
+  # The command-line tool is called by its name, so rename that too.
+  if [ -f cli/__init__.py ]; then
+    perl -pi -e "s/cli-tool/$name/g" pyproject.toml cli/__init__.py README.md
+    perl -pi -e "s/CLI_TOOL/$(echo "$name" | tr 'a-z-' 'A-Z_')/g" cli/settings.py
+  fi
   uv sync
 else
   npm pkg set name="$name"

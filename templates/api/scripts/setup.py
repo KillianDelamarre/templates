@@ -1,7 +1,12 @@
-"""One-time local setup: creates .env, the database and its tables. Safe to re-run."""
+"""One-time local setup: creates .env, the database and its tables. Safe to re-run.
 
+With --docker, Postgres runs in Docker instead of needing to be installed.
+"""
+
+import os
 import re
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -24,11 +29,19 @@ def create_database(database_url: str) -> None:
 
 
 def main() -> None:
+    docker = "--docker" in sys.argv
+    if docker:
+        subprocess.run(["docker", "compose", "up", "--detach", "--wait", "db"], check=True)
+
     env = Path(".env")
     if not env.exists():
         name = tomllib.loads(Path("pyproject.toml").read_text())["project"]["name"]
         database = re.sub(r"[^a-z0-9]+", "_", name.lower())
-        env.write_text(Path(".env.example").read_text().replace("__APP_NAME__", database))
+        text = Path(".env.example").read_text().replace("__APP_NAME__", database)
+        if docker:
+            port = os.environ.get("DB_PORT", "5433")
+            text = text.replace("localhost:5432", f"postgres:postgres@localhost:{port}")
+        env.write_text(text)
         print("Created .env")
 
     from app.config import get_settings
@@ -37,7 +50,8 @@ def main() -> None:
         create_database(get_settings().database_url)
     except psycopg.OperationalError as error:
         raise SystemExit(
-            f"Can't reach Postgres. Start it, or set DATABASE_URL in .env.\n{error}"
+            f"Can't reach Postgres. Start it, set DATABASE_URL in .env, or delete .env and "
+            f"run this again with --docker.\n{error}"
         ) from error
     subprocess.run(["alembic", "upgrade", "head"], check=True)
     print("Ready. Run: uv run uvicorn app.main:app --reload")

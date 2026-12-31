@@ -1,6 +1,6 @@
 # My App
 
-HTTP API with Postgres. You need [uv](https://docs.astral.sh/uv/) and Postgres.
+HTTP API with Postgres. You need [uv](https://docs.astral.sh/uv/), and either Postgres or Docker.
 
 ```sh
 uv sync
@@ -11,6 +11,8 @@ uv run uvicorn app.main:app --reload
 
 Open http://localhost:8000/docs to try it. Click Authorize and paste the key.
 
+No Postgres installed? Add `--docker` to the setup command, which runs it in Docker.
+
 To use a hosted database, run setup once, set `DATABASE_URL` in `.env`, and run it again. The URL
 must start with `postgresql+psycopg://`.
 
@@ -18,6 +20,8 @@ must start with `postgresql+psycopg://`.
 
 ## Deploy
 
-Set `DATABASE_URL`, run `uv run alembic upgrade head`, then start
-`uv run uvicorn app.main:app --host 0.0.0.0 --port 8000` behind HTTPS. There is no rate limiting
-or CORS setup: add them if the public or a browser app will call it directly.
+The `Dockerfile` works on any host that runs containers. Set `DATABASE_URL`, run the image once with
+the command `alembic upgrade head`, and again after each database change. Then run it normally,
+behind HTTPS. To try it all in Docker on your computer, run `docker compose --profile app up --build`.
+
+There is no rate limiting or CORS setup: add them if the public or a browser app will call it directly.

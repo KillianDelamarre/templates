@@ -11,6 +11,7 @@ None of them use an AI service, so they cost no tokens to run.
 | `data-pipeline` | dbt, DuckDB, Polars | Collecting, cleaning and testing data |
 | `data-analysis` | DuckDB, marimo, Streamlit | Exploring data and building dashboards |
 | `ml-project` | scikit-learn, Polars | Training, checking and using prediction models |
+| `cli-tool` | Typer | Command-line tools with commands, options and settings |
 
 **Web apps** (TypeScript)
 
@@ -29,4 +30,13 @@ None of them use an AI service, so they cost no tokens to run.
 This creates `../my-idea` with its own git repository. Open it and follow its README.
 
 Python templates need [uv](https://docs.astral.sh/uv/) (`brew install uv`), which also installs the
-right Python. Web templates need Node 24. `api`, `web-fullstack` and `saas` need Postgres.
+right Python. Web templates need Node 24. `api`, `web-fullstack` and `saas` need Postgres or Docker.
+
+## Scripts
+
+[`scripts/`](scripts/README.md) has ready-to-use tools: convert, describe, compare and query data
+files, move data in and out of Postgres, download from APIs, and tidy up files.
+
+```sh
+uv run scripts/profile_data.py orders.csv
+```

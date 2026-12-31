@@ -1,0 +1,36 @@
+# Database only:     docker compose up -d --wait
+# Everything:        docker compose --profile app up --build
+# Delete all data:   docker compose --profile app down --volumes
+# If a port is taken, set DB_PORT or APP_PORT.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    # 5433, so it doesn't clash with a Postgres installed on this computer.
+    ports: ["127.0.0.1:${DB_PORT:-5433}:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    profiles: [app]
+    build: .
+    command: ["alembic", "upgrade", "head"]
+    environment: &environment
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/postgres
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    profiles: [app]
+    build: .
+    environment: *environment
+    ports: ["127.0.0.1:${APP_PORT:-8000}:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  db:

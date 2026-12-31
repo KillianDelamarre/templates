@@ -15,8 +15,10 @@ Next.js app with accounts, Postgres, Stripe subscriptions and email.
 - `src/features/billing/queries.ts`: `getPlan()` returns the user's current plan and limits
 - `src/lib/email.ts`: `sendEmail()`. Prints to the terminal unless `EMAIL_DELIVERY=resend`
 - `e2e/fake-stripe.mjs`: stands in for Stripe in tests. Extend it if the app calls new Stripe endpoints
+- `Dockerfile` and `compose.yaml`: for deploying, and for Postgres without installing it. When you add a
+  required variable to `src/env.ts`, give it a placeholder in the `Dockerfile` build step too
 
-Commands: `npm run setup` (once), `npm run dev`, `npm test` (builds, then runs browser tests),
+Commands: `npm run setup` (once, `-- --docker` for Postgres in Docker), `npm run dev`, `npm test` (builds, then runs browser tests),
 `npm run check` (lint, typecheck, tests).
 
 ## Rules
